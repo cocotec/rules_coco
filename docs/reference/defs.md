@@ -233,7 +233,8 @@ The `popili` argument has these fields:
 
 Tests and executables also have:
 
-- `script(arguments)`: Creates a script that runs Popili with the given arguments.
+- `script(arguments)`: Creates a script that runs Popili with the given arguments. Variables such
+  as `$XML_OUTPUT_FILE` (`%XML_OUTPUT_FILE%` on Windows) are expanded.
 - `runfiles`: The files the script needs.
 
 Other rules have:
