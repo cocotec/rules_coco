@@ -48,10 +48,13 @@ and the [network access](https://cocotec.io/popili/doc/1.6/tools/connectivity.ht
   through other mechanisms. **Requires Popili 1.5.2 or later.** rules_coco does not check either requirement: without an
   `auth_token_path`, Popili runs with no token and fails to find a licence.
 
-- `local_acquire`: rules_coco acquires a licence on the local machine with `COCOTEC_AUTH_TOKEN` (see
-  [`popili license acquire`](https://cocotec.io/popili/doc/1.6/tools/cli.html#license-acquire-subcommand)). Bazel reads
-  the token from your shell when it fetches the licence repository, so export it and pass
-  `--repo_env=COCOTEC_AUTH_TOKEN`; without it Popili fails at its first action. Not compatible with remote execution.
+- `local_acquire`: rules_coco acquires a licence on the local machine using `COCOTEC_AUTH_TOKEN` when Bazel fetches
+  repositories, and all actions then share it. Bazel reads the token from your shell, so export it and pass
+  `--repo_env=COCOTEC_AUTH_TOKEN`. Not compatible with remote execution.
+
+  This mode is intended for CI jobs that take less than 2 hours, as the licence expires after that. Use `action_file`
+  for longer builds.
+
 - `local_user`: rules_coco reuses the licence already activated on this machine, from Popili's data directory:
   `~/Library/Application Support/Popili` on macOS, `%LOCALAPPDATA%\Popili` on Windows, or `$XDG_DATA_HOME/popili` (by
   default `~/.local/share/popili`) on Linux. `POPILI_DATA` overrides it. Not compatible with remote execution. A

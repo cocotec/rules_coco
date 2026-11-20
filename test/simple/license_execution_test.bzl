@@ -17,11 +17,9 @@
 A test running popili is kept off remote executors; actions get the same requirements, but
 Starlark cannot read an action's execution info, so they are checked for the popili they run
 instead: this machine's, even when another platform comes first in --extra_execution_platforms,
-as a remote one would. Under local_user, the licence is passed by absolute path rather than as an
-input.
+as a remote one would. Under both, the licence is passed by absolute path rather than as an input.
 """
 
-load("@bazel_skylib//lib:paths.bzl", "paths")
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
 load("@rules_coco//coco/private:host.bzl", "host_popili_platform")  # buildifier: disable=bzl-visibility
 
@@ -76,12 +74,20 @@ def _local_path_test_impl(ctx):
     for action in actions:
         licences = [f.path for f in action.inputs.to_list() if f.basename.startswith("licenses_")]
         asserts.equals(env, [], licences, "licence files among the inputs")
-
-        # Absent on a machine without a licence, such as CI, which uses local_acquire.
         argv = action.argv
-        if "--override-licenses" in argv:
-            path = argv[argv.index("--override-licenses") + 1]
-            asserts.true(env, paths.is_absolute(path), "--override-licenses %s is not absolute" % path)
+        path = argv[argv.index("--override-licenses") + 1] if "--override-licenses" in argv else None
+        asserts.equals(env, ctx.attr.licence, path, "--override-licenses")
     return analysistest.end(env)
 
-local_user_path_test = analysistest.make(_local_path_test_impl, config_settings = _settings("local_user"))
+def _local_path_test(license_source):
+    return analysistest.make(
+        _local_path_test_impl,
+        attrs = {"licence": attr.string(mandatory = True)},
+        config_settings = _settings(license_source) | {
+            "//command_line_option:extra_toolchains": [str(Label("//test/cross_compile:fake_posix_toolchain"))],
+            str(Label("@rules_coco//coco/private:local_licenses")): str(Label("//test/cross_compile:fake_user_licenses")),
+        },
+    )
+
+local_user_path_test = _local_path_test("local_user")
+local_acquire_path_test = _local_path_test("local_acquire")
