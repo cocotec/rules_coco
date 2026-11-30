@@ -19,6 +19,21 @@ coco_generate(
     tags = ["manual"],
 )
 
+# `//...` must skip incompatible targets and their companions. Only .format needs the forwarded
+# attr for that: it does not depend on its test, while .tst depends on its generator.
+coco_generate(
+    name = "incompatible_cpp",
+    language = "cpp",
+    package = ":not_a_package",
+    target_compatible_with = ["@platforms//:incompatible"],
+)
+
+coco_fmt_test(
+    name = "incompatible_fmt",
+    package = ":not_a_package",
+    target_compatible_with = ["@platforms//:incompatible"],
+)
+
 # The companions below depend on testonly targets, so they must be testonly as well.
 coco_package(
     name = "simple",
