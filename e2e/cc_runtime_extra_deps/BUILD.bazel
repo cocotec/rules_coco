@@ -1,4 +1,5 @@
-load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_test")
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_shared_library", "cc_test")
 load("@rules_coco//coco:cc.bzl", "coco_cc_library")
 load("@rules_coco//coco:defs.bzl", "coco_generate", "coco_package", "coco_verify_test")
 
@@ -39,5 +40,42 @@ cc_test(
     deps = [
         ":cc_runtime_extra_deps_cc",
         "@googletest//:gtest",
+    ],
+)
+
+# The runtime's extra deps are ordinary nodes of cc_shared_library's graph, so a library that also
+# depends on one directly analyses whichever comes first. Windows DLLs need export annotations.
+[
+    cc_shared_library(
+        name = name,
+        target_compatible_with = select({
+            "@platforms//os:windows": ["@platforms//:incompatible"],
+            "//conditions:default": [],
+        }),
+        deps = deps,
+    )
+    for name, deps in [
+        (
+            "shared_runtime_first",
+            [
+                ":cc_runtime_extra_deps_cc",
+                "//stub:boost_stub",
+            ],
+        ),
+        (
+            "shared_extra_dep_first",
+            [
+                "//stub:boost_stub",
+                ":cc_runtime_extra_deps_cc",
+            ],
+        ),
+    ]
+]
+
+build_test(
+    name = "shared_library_test",
+    targets = [
+        ":shared_extra_dep_first",
+        ":shared_runtime_first",
     ],
 )

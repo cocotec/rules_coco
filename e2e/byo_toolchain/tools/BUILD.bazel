@@ -1,6 +1,7 @@
 # A bring-your-own coco_toolchain pointing at the //popili_dist binaries.
 # register_toolchains lives in MODULE.bazel.
 
+load("@rules_cc//cc:defs.bzl", "cc_library")
 load("@rules_coco//coco:toolchain.bzl", "coco_toolchain")
 load("//popili_dist:bin/version.bzl", "POPILI_VERSION")
 
@@ -9,6 +10,8 @@ load("//popili_dist:bin/version.bzl", "POPILI_VERSION")
 # declared here, and a target asking for another one fails (see //:byo_version).
 coco_toolchain(
     name = "byo_popili",
+    cc_runtime = ":byo_runtime",
+    cc_test_runtime = ":byo_test_runtime",
     coco = "//popili_dist:popili",
     cocotec_licensing_server = "//popili_dist:licensing_server",
     # The staged version (see stage.py), which picks the licence file under local_user licensing.
@@ -31,4 +34,25 @@ coco_toolchain(
     popili_version = "stable",
     tags = ["manual"],
     visibility = ["//visibility:public"],
+)
+
+# Stand-ins for a runtime of your own, with a test runtime that links it and a GoogleMock: what
+# //:byo_tst_shared must link. Nothing compiles against them.
+cc_library(
+    name = "byo_runtime",
+    srcs = ["stub.cc"],
+)
+
+cc_library(
+    name = "byo_gmock",
+    srcs = ["stub.cc"],
+)
+
+cc_library(
+    name = "byo_test_runtime",
+    srcs = ["stub.cc"],
+    deps = [
+        ":byo_gmock",
+        ":byo_runtime",
+    ],
 )

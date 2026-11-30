@@ -5,3 +5,6 @@ sources = ["src"]
 [language]
 standard = "1.2"
 profiles = ["C++"]
+
+[generator.cpp]
+generateMocks = "GMock"

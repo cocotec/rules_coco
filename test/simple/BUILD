@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-load("@rules_cc//cc:defs.bzl", "cc_test")
+load("@rules_cc//cc:defs.bzl", "cc_shared_library", "cc_test")
 load("@rules_coco//coco:cc.bzl", "coco_cc_library", "coco_cc_test_library")
 load("@rules_coco//coco:defs.bzl", "coco_fmt_test", "coco_generate", "coco_package", "coco_verify_test")
 load(":popili_rules.bzl", "popili_component_diagram", "popili_typecheck", "popili_typecheck_test")
@@ -72,6 +72,28 @@ cc_test(
     name = "unit",
     srcs = ["test/base.cc"],
     deps = [":base_cc_tst"],
+)
+
+# -z defs makes Linux fail on a runtime left out of the library, as macOS does by default. Windows
+# DLLs need export annotations generated code lacks.
+cc_shared_library(
+    name = "base_shared",
+    target_compatible_with = select({
+        "@platforms//os:windows": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+    user_link_flags = select({
+        "@platforms//os:linux": ["-Wl,-z,defs"],
+        "//conditions:default": [],
+    }),
+    deps = [":base_cc"],
+)
+
+cc_test(
+    name = "unit_shared",
+    srcs = ["test/shared.cc"],
+    dynamic_deps = [":base_shared"],
+    deps = [":base_cc"],
 )
 
 # Rules defined with popili_rule. The test is unpinned, so that it follows the flag like the

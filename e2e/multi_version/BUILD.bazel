@@ -2,7 +2,7 @@
 # each target that runs popili picks its version with popili_version.
 
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
-load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test", "cc_toolchain")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test", "cc_toolchain")
 load("@rules_coco//coco:cc.bzl", "coco_cc_library", "coco_cc_test_library")
 load(
     "@rules_coco//coco:defs.bzl",
@@ -16,6 +16,7 @@ load(
 )
 load("@rules_coco//coco/private:coco.bzl", "TESTS_FOLLOW_TARGET_PLATFORM")  # buildifier: disable=bzl-visibility
 load("@rules_coco//test/popili_diagnostics:diagnostics_test.bzl", "popili_diagnostics_tests")
+load("@rules_coco//test/simple:shared_library_test.bzl", "shared_library_test")
 load(
     ":pinned_popili_test.bzl",
     "library_version_mismatch_test",
@@ -395,4 +396,51 @@ popili_diagnostics_tests(
         "fmt_test",
         "verify_test",
     ],
+)
+
+# A shared library links the runtime of each library's own version, with what that runtime links.
+# Analysed, not linked: the tests check which runtimes the link gets, which a link that succeeds
+# does not show.
+[
+    cc_shared_library(
+        name = name,
+        tags = ["manual"],
+        deps = deps,
+    )
+    for name, deps in [
+        (
+            "legacy_tst_shared",
+            [":legacy_cc_tst"],
+        ),
+        (
+            "both_versions_shared",
+            [
+                ":legacy_cc",
+                ":modern_cc",
+            ],
+        ),
+    ]
+]
+
+shared_library_test(
+    name = "legacy_tst_shared_test",
+    expected_inputs = [
+        "coco_cc_runtime__1_5_1",
+        "gtest",
+        "runtime_extra_dep",
+    ],
+    target_under_test = ":legacy_tst_shared",
+    unexpected_inputs = ["coco_cc_runtime__1_5_0"],
+)
+
+# Not a setup we recommend: the two runtimes define the same symbols, and the linker keeps one
+# definition of each without an error. Should a shared library link libraries pinned differently,
+# though, neither runtime may be left out.
+shared_library_test(
+    name = "both_versions_shared_test",
+    expected_inputs = [
+        "coco_cc_runtime__1_5_0",
+        "coco_cc_runtime__1_5_1",
+    ],
+    target_under_test = ":both_versions_shared",
 )

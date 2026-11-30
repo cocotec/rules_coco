@@ -67,7 +67,11 @@ no_execution_platform_test = analysistest.make(
         _VERSION_FLAG: "",
         _FORCE_FLAG: False,
         "//command_line_option:extra_execution_platforms": [_RISCV64],
+        # The runtime rules analyse the runtime's extra deps too, which need a C++ toolchain for the
+        # target: a riscv64 one, the only kind an execution platform here can run.
+        "//command_line_option:extra_toolchains": [_RISCV64_CC_TOOLCHAIN],
         "//command_line_option:host_platform": _RISCV64,
+        "//command_line_option:platforms": [_RISCV64],
     },
     expect_failure = True,
 )

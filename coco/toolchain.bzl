@@ -25,6 +25,8 @@ def _coco_toolchain_impl(ctx):
             "rules_coco checks it against the version every target asks for, and an alias such as " +
             "\"stable\" moves when rules_coco is upgraded.",
         )
+    if ctx.attr.cc_test_runtime and not ctx.attr.cc_runtime:
+        fail("%s: cc_test_runtime needs cc_runtime: the test runtime links the C++ runtime." % ctx.label)
     toolchain = platform_common.ToolchainInfo(
         # Names the toolchain in messages about the popili version it provides.
         label = ctx.label,
@@ -42,6 +44,8 @@ def _coco_toolchain_impl(ctx):
     )
     return toolchain
 
+# Does not advertise ToolchainInfo with `provides`: cc_shared_library's aspect would then reach the
+# runtimes through the toolchain as well as through the runtime rules (see runtime_owners), and fail.
 coco_toolchain = rule(
     _coco_toolchain_impl,
     doc = """Declares a popili toolchain: the `popili` and `cocotec-licensing-server` binaries, the Coco runtimes and the
@@ -72,8 +76,8 @@ yourself only to bring your own popili: wrap it in a `toolchain()` with
             doc = (
                 "The library coco_cc_test_library links: `cc_runtime`, GoogleMock and the runtime's " +
                 "`coco/gmock_helpers.h`. Optional - only needed when a coco_cc_test_library compiles " +
-                "generated mocks; without it, coco_cc_test_library links `cc_runtime`. rules_coco's own " +
-                "toolchains set it when the GoogleMock library is configured, with the coco.cc_test_runtime " +
+                "generated mocks; without it, coco_cc_test_library links `cc_runtime`. Requires `cc_runtime`. " +
+                "rules_coco's own toolchains set it when the GoogleMock library is configured, with the coco.cc_test_runtime " +
                 "tag in MODULE.bazel or `cc_test_runtime_gmock` of coco_repositories."
             ),
             default = None,

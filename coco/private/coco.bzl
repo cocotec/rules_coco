@@ -2128,6 +2128,7 @@ def _coco_cc_pin_impl(ctx):
 # every generator the library builds from.
 _coco_cc_pin = rule(
     implementation = _coco_cc_pin_impl,
+    provides = [CcInfo],
     attrs = dict(TOOLCHAIN_ATTRIBUTES.items() + POPILI_VERSION_ATTRIBUTES.items() + {
         "generated_package": attr.label(
             providers = [CocoCcGeneratedInfo],
@@ -2216,6 +2217,7 @@ _ALL_HDRS_PUBLIC = ["*"]
 # One per library, so that public_hdrs is checked against all its packages at once.
 _coco_cc_gen = rule(
     implementation = _coco_cc_gen_impl,
+    provides = [CcInfo],
     attrs = {
         "generated_package": attr.label(
             providers = [CocoCcGeneratedInfo],

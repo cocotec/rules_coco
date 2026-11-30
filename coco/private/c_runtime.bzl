@@ -15,6 +15,7 @@
 """Internal C runtime rule implementation."""
 
 load("@rules_cc//cc:defs.bzl", "CcInfo")
+load("//coco/private:cc_runtime.bzl", "runtime_providers")
 load("//coco/private:coco.bzl", "COCO_TOOLCHAIN_TYPE", "TOOLCHAIN_ATTRIBUTES", "coco_toolchain_or_fail")
 
 def _coco_c_runtime_impl(ctx):
@@ -23,11 +24,11 @@ def _coco_c_runtime_impl(ctx):
     if not toolchain.c_runtime:
         fail("C runtime not available. Did you enable c=True in coco.toolchain()?")
 
-    # Forward the c_runtime target's providers
-    return [toolchain.c_runtime[CcInfo], toolchain.c_runtime[DefaultInfo]]
+    return runtime_providers(ctx, toolchain.c_runtime)
 
 coco_c_runtime = rule(
     implementation = _coco_c_runtime_impl,
+    provides = [CcInfo],
     attrs = TOOLCHAIN_ATTRIBUTES,
     toolchains = [COCO_TOOLCHAIN_TYPE],
     doc = """Internal helper rule that provides the C runtime from the Coco toolchain.

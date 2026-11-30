@@ -7,9 +7,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- A bring-your-own `coco_toolchain` with a `cc_test_runtime` but no `cc_runtime` now fails: the test runtime links the
+  C++ runtime.
+
 ### Fixed
 
 - Fixed a bug that meant `@platforms//:incompatible` failed to load in `WORKSPACE` mode.
+- A `cc_shared_library` of a Coco C or C++ library, such as a `coco_cc_library` or `coco_c_test_library`, now links the
+  Coco runtime of the library's Popili version, with the runtime's extra deps and GoogleMock. Previously it left them
+  out.
 
 ## [0.4.0] - 2026-11-19
 

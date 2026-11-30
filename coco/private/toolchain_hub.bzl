@@ -370,6 +370,45 @@ def render_toolchain_hub_build(entries):
     prelude = (_HOST_CONSTRAINTS_LOAD if entries.has_local else "") + _REGISTRY_LOAD
     return prelude + config_settings + "\n" + toolchains + registry
 
+_CC_RUNTIME_DEPS_BUILD_TEMPLATE = """\
+load("@rules_coco//coco/private:cc_runtime.bzl", "coco_cc_runtime_extra_deps")
+
+coco_cc_runtime_extra_deps(
+    name = "extra_deps",
+    deps = {extra_deps},
+    visibility = ["//visibility:public"],
+)
+
+coco_cc_runtime_extra_deps(
+    name = "gmock",
+    deps = {gmock},
+    visibility = ["//visibility:public"],
+)
+"""
+
+def render_cc_runtime_deps_build(extra_deps, gmock):
+    """Renders the hub's `cc_runtime` package: what the runtime rules depend on, see `runtime_owners`.
+
+    The extra deps are selected with the version config_settings that select the toolchain, so
+    that a build only analyses those of the runtime it links. Kept out of the hub's root package,
+    which may load neither rules_cc nor bazel_skylib.
+
+    Args:
+      extra_deps: Map of version config_setting name (`default`, a version suffix or `local`) to
+        the extra deps of that version's C++ runtime.
+      gmock: Canonical label string of the GoogleMock library the C++ test runtimes link; empty
+        for none.
+
+    Returns:
+      The BUILD file content.
+    """
+    branches = {"//:version_%s" % config: deps for config, deps in extra_deps.items() if deps}
+    branches["//conditions:default"] = []
+    return _CC_RUNTIME_DEPS_BUILD_TEMPLATE.format(
+        extra_deps = "select(%r)" % branches,
+        gmock = repr([gmock] if gmock else []),
+    )
+
 def _coco_toolchain_hub_impl(repository_ctx):
     """Implementation of the coco toolchain hub repository rule."""
     repository_ctx.file("WORKSPACE.bazel", """workspace(name = "{}")""".format(
@@ -383,12 +422,28 @@ def _coco_toolchain_hub_impl(repository_ctx):
     )
     repository_ctx.file("BUILD.bazel", render_toolchain_hub_build(entries))
 
+    # The first version is what an unset version flag resolves to.
+    extra_deps_by_version = repository_ctx.attr.cc_runtime_extra_deps_by_version
+    versions = repository_ctx.attr.versions
+    extra_deps = {suffix: extra_deps_by_version.get(version) for version, suffix in entries.version_suffixes.items()}
+    extra_deps["default"] = extra_deps_by_version.get(versions[0]) if versions else None
+    repository_ctx.file("cc_runtime/BUILD.bazel", render_cc_runtime_deps_build(
+        extra_deps,
+        repository_ctx.attr.cc_test_runtime_gmock,
+    ))
+
 coco_toolchain_hub = repository_rule(
     doc = (
         "Generates a hub repository that aggregates all Coco toolchains. " +
         "This allows registering all toolchains with a single `:all` target."
     ),
     attrs = {
+        "cc_runtime_extra_deps_by_version": attr.string_list_dict(
+            doc = "Map of version to the extra deps of that version's C++ runtime.",
+        ),
+        "cc_test_runtime_gmock": attr.string(
+            doc = "Canonical label string of the GoogleMock library the C++ test runtimes link; empty for none.",
+        ),
         "has_local": attr.bool(
             doc = "Whether a local popili distribution is registered, as a host-only toolchain.",
             default = False,
@@ -523,6 +578,8 @@ def declare_coco_toolchains(
 
     coco_toolchain_hub(
         name = hub_name,
+        cc_runtime_extra_deps_by_version = cc_runtime_extra_deps_by_version,
+        cc_test_runtime_gmock = cc_test_runtime_gmock,
         versions = versions,
         has_local = local != None,
         hub_name = hub_name,

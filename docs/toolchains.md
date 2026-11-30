@@ -116,6 +116,13 @@ instead of running this `popili`:
 @@//a:gen needs popili 1.5.1 (pinned by popili_version), but the bring-your-own coco_toolchain @@//tools:my_popili, which serves every target, is popili 1.5.8. ...
 ```
 
+A [`cc_shared_library`](https://bazel.build/reference/be/c-cpp#cc_shared_library) of a Coco C or C++ library links your
+`cc_runtime`, `cc_test_runtime` or `c_runtime` as one unit, including the libraries it depends on. If that
+`cc_shared_library` also reaches one of those libraries through its other `deps`, such as a Boost or GoogleMock library
+that both your runtime and your own code link, rules_cc may fail with "Your build has triggered a programmatic error in
+the cc_shared_library rule", depending on the order of `deps`. The toolchains rules_coco creates do not have this
+limitation.
+
 See [`e2e/byo_toolchain`](../e2e/byo_toolchain).
 
 ## Execution platforms and cross-compilation

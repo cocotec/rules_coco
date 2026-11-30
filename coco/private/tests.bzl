@@ -22,6 +22,7 @@ load(
     "PATH_CASES",
     "PATH_CASE_DEFAULTS",
 )
+load(":cc_runtime.bzl", "runtime_owners")
 load(":cc_runtime_deps.bzl", "collect_cc_runtime_extra_deps", "collect_cc_test_runtime_gmock", "normalize_cc_runtime_extra_deps")
 load(":coco.bzl", "FILE_NAME_MANGLER_STYLES", "bat_set", "common_version", "compute_output_paths", "effective_version", "inherited_versions_conflict", "library_version_conflict", "library_version_mismatch_message", "mangle_name", "missing_popili_message", "module_path_for", "own_package_versions_message", "package_transition_settings", "package_versions_conflict", "pin_transition_settings", "popili_rule_reserved_attribute", "toolchain_version_mismatch_message", "unpin_transition_settings", "version_source")
 load(":common_repositories.bzl", "AVAILABLE_STABLE_VERSIONS", "coco_download", "download_prefix", "find_local_license_paths", "is_license_file_name")
@@ -32,6 +33,7 @@ load(":source_roots.bzl", "infer_source_root", "leaves_directory", "normalize_ro
 load(
     ":toolchain_hub.bzl",
     "merge_toolchain_tags",
+    "render_cc_runtime_deps_build",
     "render_toolchain_hub_build",
     "resolve_versions",
     "toolchain_hub_entries",
@@ -2209,6 +2211,42 @@ hub_build_registry_test = unittest.make(_hub_build_registry_test)
 hub_build_constrains_exec_only_test = unittest.make(_hub_build_constrains_exec_only_test)
 hub_build_local_is_host_only_test = unittest.make(_hub_build_local_is_host_only_test)
 
+def _hub_cc_runtime_deps_test(ctx):
+    """The hub's cc_runtime package selects each version's extra deps, and has the gmock library."""
+    env = unittest.begin(ctx)
+
+    build = render_cc_runtime_deps_build({"1_5_0": ["@boost//:a"], "1_5_7": None, "default": ["@boost//:a"]}, "@gtest//:gtest")
+    asserts.true(env, 'deps = select({"//:version_1_5_0": ["@boost//:a"], "//:version_default": ["@boost//:a"], "//conditions:default": []})' in build, build)
+    asserts.true(env, 'deps = ["@gtest//:gtest"]' in build, build)
+
+    build = render_cc_runtime_deps_build({}, "")
+    asserts.true(env, 'deps = select({"//conditions:default": []})' in build, build)
+    asserts.true(env, "deps = []" in build, build)
+
+    return unittest.end(env)
+
+hub_cc_runtime_deps_test = unittest.make(_hub_cc_runtime_deps_test)
+
+def _runtime_owners_test(ctx):
+    """A runtime rule claims the owners its dependencies do not reach, each once, and never none."""
+    env = unittest.begin(ctx)
+    rule = Label("//coco:cc_runtime")
+
+    # Repositories that exist, standing in for a runtime's and an extra dep's.
+    runtime = Label("@rules_cc//:runtime")
+    boost = Label("@bazel_skylib//:a")
+
+    asserts.equals(env, [runtime], runtime_owners(rule, runtime, [runtime, boost, runtime], {boost: None}))
+
+    # With nothing to link, or nothing left to claim, cc_shared_library still needs an owner: one
+    # per runtime, since the rule has the same label for every version.
+    asserts.equals(env, [Label("//coco:cc_runtime.%s/runtime" % runtime.repo_name)], runtime_owners(rule, runtime, [boost], {boost: None}))
+    asserts.equals(env, [Label("//coco:cc_runtime.tools/rt")], runtime_owners(rule, Label("//tools:rt"), [], {}))
+
+    return unittest.end(env)
+
+runtime_owners_test = unittest.make(_runtime_owners_test)
+
 # Tests for BUILD_for_coco_toolchain
 
 def _toolchain_build_version_test(ctx):
@@ -2648,6 +2686,8 @@ def coco_test_suite(name):
         hub_build_registry_test,
         hub_build_constrains_exec_only_test,
         hub_build_local_is_host_only_test,
+        hub_cc_runtime_deps_test,
+        runtime_owners_test,
 
         # BUILD_for_coco_toolchain tests
         toolchain_build_version_test,

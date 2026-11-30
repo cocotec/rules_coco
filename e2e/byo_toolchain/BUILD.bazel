@@ -1,13 +1,17 @@
 # Verifies a Coco package using the bring-your-own coco_toolchain, and checks that a target asking
 # for another popili version than the toolchain provides fails (see byo_version_test.bzl).
 
+load("@rules_cc//cc:defs.bzl", "cc_shared_library")
+load("@rules_coco//coco:cc.bzl", "coco_cc_library", "coco_cc_test_library")
 load("@rules_coco//coco:defs.bzl", "coco_generate", "coco_package", "coco_verify_test")
+load("@rules_coco//test/simple:shared_library_test.bzl", "shared_library_test")
 load("//popili_dist:bin/version.bzl", "POPILI_VERSION")
 load(":byo_version_test.bzl", "UNPROVIDED_VERSION", "byo_version_tests")
 
 coco_package(
     name = "byo_toolchain",
     srcs = glob(["src/**/*.coco"]),
+    cpp_mocks = "GMock",
     package = "Coco.toml",
 )
 
@@ -60,4 +64,41 @@ byo_version_tests(
     pinned = ":byo_toolchain_pinned_verify",
     staged_version = POPILI_VERSION,
     unprovided = ":unprovided_cpp",
+)
+
+coco_generate(
+    name = "byo_toolchain_cpp",
+    language = "cpp",
+    package = ":byo_toolchain",
+)
+
+coco_cc_library(
+    name = "byo_toolchain_cc",
+    generated_package = ":byo_toolchain_cpp",
+    tags = ["manual"],
+)
+
+coco_cc_test_library(
+    name = "byo_toolchain_cc_tst",
+    generated_package = ":byo_toolchain_cpp",
+    tags = ["manual"],
+    deps = [":byo_toolchain_cc"],
+)
+
+# The toolchain's runtimes are not rules_coco's, and its test runtime links its plain runtime: a
+# shared library reaching both links each once. Analysed, not linked: the runtimes are stand-ins.
+cc_shared_library(
+    name = "byo_tst_shared",
+    tags = ["manual"],
+    deps = [":byo_toolchain_cc_tst"],
+)
+
+shared_library_test(
+    name = "byo_tst_shared_test",
+    expected_inputs = [
+        "byo_runtime",
+        "byo_test_runtime",
+        "byo_gmock",
+    ],
+    target_under_test = ":byo_tst_shared",
 )
