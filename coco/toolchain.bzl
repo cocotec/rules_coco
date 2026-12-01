@@ -31,9 +31,6 @@ def _coco_toolchain_impl(ctx):
         coco = ctx.file.coco,
         cocotec_licensing_server = ctx.file.cocotec_licensing_server,
         preferences_file = ctx.file.preferences_file,
-        cc_runtime = ctx.attr.cc_runtime,
-        cc_test_runtime = ctx.attr.cc_test_runtime,
-        c_runtime = ctx.attr.c_runtime,
         license_source = ctx.attr.license_source,
         license_token = ctx.attr.license_token,
         auth_token_path = ctx.attr.auth_token_path,
@@ -44,8 +41,8 @@ def _coco_toolchain_impl(ctx):
 
 coco_toolchain = rule(
     _coco_toolchain_impl,
-    doc = """Declares a popili toolchain: the `popili` and `cocotec-licensing-server` binaries, the Coco runtimes and the
-licence settings the Coco rules run with.
+    doc = """Declares a popili toolchain: the `popili` and `cocotec-licensing-server` binaries and the licence settings the
+Coco rules run with.
 
 rules_coco generates one for every version that `coco.toolchain` or `coco_repositories` registers. Declare one
 yourself only to bring your own popili: wrap it in a `toolchain()` with
@@ -55,28 +52,6 @@ yourself only to bring your own popili: wrap it in a `toolchain()` with
         "auth_token_path": attr.string(
             doc = AUTH_TOKEN_PATH_DOC,
             default = "",
-        ),
-        "c_runtime": attr.label(
-            doc = "The C runtime library for Coco. Optional - only needed when using coco_c_library.",
-            default = None,
-        ),
-        "cc_runtime": attr.label(
-            doc = (
-                "The C++ runtime library for Coco. Optional - only needed when using coco_cc_library. " +
-                "Give it any extra deps it needs, such as Boost libraries for an old libstdc++, in its own " +
-                "`deps`: the `coco.cc_runtime_deps` tag only reaches the runtimes rules_coco generates."
-            ),
-            default = None,
-        ),
-        "cc_test_runtime": attr.label(
-            doc = (
-                "The library coco_cc_test_library links: `cc_runtime`, GoogleMock and the runtime's " +
-                "`coco/gmock_helpers.h`. Optional - only needed when a coco_cc_test_library compiles " +
-                "generated mocks; without it, coco_cc_test_library links `cc_runtime`. rules_coco's own " +
-                "toolchains set it when the GoogleMock library is configured, with the coco.cc_test_runtime " +
-                "tag in MODULE.bazel or `cc_test_runtime_gmock` of coco_repositories."
-            ),
-            default = None,
         ),
         "coco": attr.label(
             doc = (

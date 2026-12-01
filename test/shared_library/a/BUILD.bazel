@@ -1,0 +1,60 @@
+load("@rules_coco//coco:cc.bzl", "coco_cc_library", "coco_cc_test_library")
+load("@rules_coco//coco:defs.bzl", "coco_generate", "coco_package")
+
+package(default_visibility = ["//test/shared_library:__subpackages__"])
+
+coco_package(
+    name = "pkg",
+    srcs = glob(["src/*.coco"]),
+    cpp_mocks = "GMock",
+    package = "Coco.toml",
+)
+
+coco_generate(
+    name = "cpp",
+    language = "cpp",
+    package = ":pkg",
+)
+
+coco_cc_library(
+    name = "cc",
+    srcs = ["probe.cc"],
+    hdrs = ["probe.h"],
+    generated_package = ":cpp",
+)
+
+coco_cc_test_library(
+    name = "cc_tst",
+    generated_package = ":cpp",
+    deps = [":cc"],
+)
+
+# At a version other than the default, with the generator it builds from.
+coco_generate(
+    name = "cpp_1_5_7",
+    language = "cpp",
+    package = ":pkg",
+    popili_version = "1.5.7",
+)
+
+coco_cc_library(
+    name = "cc_1_5_7",
+    generated_package = ":cpp_1_5_7",
+    popili_version = "1.5.7",
+)
+
+# At testing, whose runtime has another C++ namespace than 1.5.8's, so the two can share a program.
+coco_generate(
+    name = "cpp_testing",
+    language = "cpp",
+    package = ":pkg",
+    popili_version = "testing",
+)
+
+coco_cc_library(
+    name = "cc_testing",
+    srcs = ["probe.cc"],
+    hdrs = ["probe.h"],
+    generated_package = ":cpp_testing",
+    popili_version = "testing",
+)

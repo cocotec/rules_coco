@@ -1,0 +1,21 @@
+load("@rules_coco//coco:c.bzl", "coco_c_library")
+load("@rules_coco//coco:defs.bzl", "coco_generate", "coco_package")
+
+package(default_visibility = ["//test/shared_library:__subpackages__"])
+
+coco_package(
+    name = "pkg",
+    srcs = glob(["src/*.coco"]),
+    package = "Coco.toml",
+)
+
+coco_generate(
+    name = "c",
+    language = "c",
+    package = ":pkg",
+)
+
+coco_c_library(
+    name = "lib",
+    generated_package = ":c",
+)

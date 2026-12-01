@@ -101,11 +101,11 @@ fetch_license(
 popili_diagnostics_tests(
     name = "diagnostics",
     fetch_license = ":fetch_license",
+    library_targets = ["cc_library"],
     registered_versions = ROOT_REGISTERED_VERSIONS,
     targets = {
         # The library's ._gen, not the cc_library, which needs a C++ toolchain for riscv64 too.
         "cc_library": ":base_cc._gen",
-        "cc_runtime": "@rules_coco//coco:cc_runtime",
         "diagram": ":base_states",
         "generate": ":base_cpp",
         "package": ":base",

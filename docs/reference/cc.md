@@ -2,6 +2,27 @@
 
 C++ integration macros for Coco-generated code.
 
+<a id="coco_cc_runtime_shared"></a>
+
+## coco_cc_runtime_shared
+
+<pre>
+load("@rules_coco//coco:cc.bzl", "coco_cc_runtime_shared")
+
+coco_cc_runtime_shared(<a href="#coco_cc_runtime_shared-name">name</a>, <a href="#coco_cc_runtime_shared-popili_version">popili_version</a>)
+</pre>
+
+The Coco C++ runtime of `popili_version` as a shared library, for the `dynamic_deps` of shared libraries with code of that version. `@rules_coco//coco:cc_runtime_shared` is the runtime of the build's version. See [Shared libraries](../shared-libraries.md#popili-versions).
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="coco_cc_runtime_shared-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="coco_cc_runtime_shared-popili_version"></a>popili_version |  A registered Popili version, such as `"1.5.7"` or `"stable"`.   | String | required |  |
+
+
 <a id="coco_cc_library"></a>
 
 ## coco_cc_library

@@ -30,7 +30,7 @@ def _generated_targets(name, runtime, generated_package, generated_packages, pop
 
     Args:
         name: The name of the library.
-        runtime: The Coco runtime label (cc_runtime or c_runtime).
+        runtime: The Coco runtime label: //coco:cc_runtime, //coco:cc_test_runtime or //coco:c_runtime.
         generated_package: As for the library.
         generated_packages: As for the library.
         popili_version: The library's pin, "" for none.
@@ -49,6 +49,7 @@ def _generated_targets(name, runtime, generated_package, generated_packages, pop
         packages = generated_packages,
         popili_version = popili_version,
         runtime = runtime,
+        plain_runtime = Label("//coco:cc_runtime") if runtime.name == "cc_test_runtime" else None,
         **companion_attrs(kwargs, extra_tags = ["manual"])
     )
     gen_name = name + "._gen"
