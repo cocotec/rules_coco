@@ -7,6 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `@rules_coco//coco:cc_runtime_shared` and `c_runtime_shared` allow the language runtimes to be used as shared
+  libraries. See [Shared libraries](docs/shared-libraries.md).
+
+### Changed
+
+- **Breaking:** `@rules_coco//coco:cc_runtime`, `cc_test_runtime` and `c_runtime` are now flags, defaulting to the
+  runtime of the build's version, and `coco_toolchain` no longer has `cc_runtime`, `cc_test_runtime` and `c_runtime`.
+
+### Fixed
+
+- A `cc_shared_library` of Coco C or C++ code now links the Coco runtime. Previously it left it out.
+
 ## [0.4.0] - 2026-11-19
 
 ### Added

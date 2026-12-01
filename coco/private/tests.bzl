@@ -32,6 +32,7 @@ load(":source_roots.bzl", "infer_source_root", "leaves_directory", "normalize_ro
 load(
     ":toolchain_hub.bzl",
     "merge_toolchain_tags",
+    "render_runtimes_build",
     "render_toolchain_hub_build",
     "resolve_versions",
     "toolchain_hub_entries",
@@ -2203,6 +2204,44 @@ def _hub_build_local_is_host_only_test(ctx):
 
     return unittest.end(env)
 
+def _hub_runtimes_build_test(ctx):
+    """Each runtime selects each version's runtime with the toolchains' config_settings."""
+    env = unittest.begin(ctx)
+
+    entries = toolchain_hub_entries(["1.5.8", "1.5.7"], has_local = True)
+    build = render_runtimes_build(entries, {
+        "c_runtime": {"1.5.8": "@c_158//:runtime"},
+        "cc_runtime": {"1.5.7": "@cc_157//:runtime", "1.5.8": "@cc_158//:runtime", "local": "@cc_local//:runtime"},
+        "cc_test_runtime": {"1.5.7": "@cc_157//:runtime", "1.5.8": "@cc_158//:test_runtime"},
+    })
+    for expected in [
+        '{"//:version_1_5_8": "@cc_158//:runtime", "//:version_1_5_7": "@cc_157//:runtime", ' +
+        '"//:version_local": "@cc_local//:runtime", "//:version_default": "@cc_158//:runtime"}',
+        "No Coco C++ runtime for the popili version that --@rules_coco//:version or a target's popili_version selects " +
+        "(versions with one: 1.5.8, 1.5.7, local). Register it with cc = True",
+        "set --@rules_coco//coco:cc_runtime.",
+        '{"//:version_1_5_8": "@c_158//:runtime", "//:version_default": "@c_158//:runtime"}',
+        '"//:version_1_5_8": "@cc_158//:test_runtime"',
+        # Shared runtimes named after their version.
+        'shared_lib_name = "libcoco_cc_runtime" + select({"//:version_1_5_8": "_1_5_8", "//:version_1_5_7": "_1_5_7", ' +
+        '"//:version_local": "_local", "//:version_default": "_1_5_8", "//conditions:default": ""})',
+        'deps = ["@rules_coco//coco:c_runtime"]',
+    ]:
+        asserts.true(env, expected in build, "expected %s in:\n%s" % (expected, build))
+
+    # The local version is never the default.
+    build = render_runtimes_build(toolchain_hub_entries([], has_local = True), {"cc_runtime": {"local": "@cc_local//:runtime"}})
+    asserts.true(env, "version_default" not in build, build)
+
+    # cc = False, c = False: a select that never matches, as select({}) is an error.
+    build = render_runtimes_build(entries, {})
+    asserts.equals(env, 3, build.count('{"@platforms//:incompatible": ":'), build)
+    asserts.equals(env, 3, build.count("(versions with one: none)"), build)
+
+    return unittest.end(env)
+
+hub_runtimes_build_test = unittest.make(_hub_runtimes_build_test)
+
 hub_build_labels_test = unittest.make(_hub_build_labels_test)
 hub_build_loads_only_rules_coco_and_platforms_test = unittest.make(_hub_build_loads_only_rules_coco_and_platforms_test)
 hub_build_registry_test = unittest.make(_hub_build_registry_test)
@@ -2648,6 +2687,7 @@ def coco_test_suite(name):
         hub_build_registry_test,
         hub_build_constrains_exec_only_test,
         hub_build_local_is_host_only_test,
+        hub_runtimes_build_test,
 
         # BUILD_for_coco_toolchain tests
         toolchain_build_version_test,

@@ -1,0 +1,353 @@
+# Copyright 2026 Cocotec Limited
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# The layouts in docs/shared-libraries.md.
+
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_shared_library", "cc_test")
+load("@rules_coco//coco:cc.bzl", "coco_cc_runtime_shared")
+load(
+    ":shared_library_test.bzl",
+    "NOT_ON_WINDOWS",
+    "NO_UNDEFINED_SYMBOLS",
+    "file_name_test",
+    "links_at_1_5_7_test",
+    "links_test",
+    "links_with_runtime_flag_test",
+    "missing_gmock_test",
+)
+
+_RUNTIME_SHARED = "@rules_coco//coco:cc_runtime_shared"
+
+# One shared library.
+cc_shared_library(
+    name = "one",
+    target_compatible_with = NOT_ON_WINDOWS,
+    user_link_flags = NO_UNDEFINED_SYMBOLS,
+    deps = ["//test/shared_library/a:cc"],
+)
+
+cc_test(
+    name = "one_test",
+    size = "small",
+    srcs = ["test/one.cc"],
+    dynamic_deps = [":one"],
+    deps = ["//test/shared_library/a:cc"],
+)
+
+links_test(
+    name = "one_links_runtime_test",
+    size = "small",
+    expected = ["coco_cc_runtime__1_5_8"],
+    target_compatible_with = NOT_ON_WINDOWS,
+    target_under_test = ":one",
+)
+
+# Two shared libraries in one program, sharing the runtime.
+[
+    cc_shared_library(
+        name = "two_" + pkg,
+        dynamic_deps = [_RUNTIME_SHARED],
+        target_compatible_with = NOT_ON_WINDOWS,
+        user_link_flags = NO_UNDEFINED_SYMBOLS,
+        deps = ["//test/shared_library/%s:cc" % pkg],
+    )
+    for pkg in [
+        "a",
+        "b",
+    ]
+]
+
+cc_test(
+    name = "two_test",
+    size = "small",
+    srcs = ["test/two.cc"],
+    dynamic_deps = [
+        ":two_a",
+        ":two_b",
+    ],
+    deps = [
+        "//test/shared_library/a:cc",
+        "//test/shared_library/b:cc",
+    ],
+)
+
+links_test(
+    name = "two_links_no_runtime_test",
+    size = "small",
+    target_compatible_with = NOT_ON_WINDOWS,
+    target_under_test = ":two_a",
+    unexpected = ["coco_cc_runtime"],
+)
+
+links_test(
+    name = "runtime_shared_links_runtime_test",
+    size = "small",
+    expected = ["coco_cc_runtime__1_5_8"],
+    target_compatible_with = NOT_ON_WINDOWS,
+    target_under_test = _RUNTIME_SHARED,
+)
+
+links_at_1_5_7_test(
+    name = "runtime_shared_follows_version_test",
+    size = "small",
+    expected = ["coco_cc_runtime__1_5_7"],
+    target_compatible_with = NOT_ON_WINDOWS,
+    target_under_test = _RUNTIME_SHARED,
+    unexpected = ["coco_cc_runtime__1_5_8"],
+)
+
+file_name_test(
+    name = "runtime_shared_file_name_test",
+    size = "small",
+    expected = "libcoco_cc_runtime_1_5_8",
+    target_compatible_with = NOT_ON_WINDOWS,
+    target_under_test = _RUNTIME_SHARED,
+)
+
+# A shared runtime of another version than the build's.
+coco_cc_runtime_shared(
+    name = "cc_runtime_1_5_7",
+    popili_version = "1.5.7",
+    target_compatible_with = NOT_ON_WINDOWS,
+)
+
+file_name_test(
+    name = "cc_runtime_1_5_7_file_name_test",
+    size = "small",
+    expected = "libcoco_cc_runtime_1_5_7",
+    target_compatible_with = NOT_ON_WINDOWS,
+    target_under_test = ":cc_runtime_1_5_7",
+)
+
+# Two coco_cc_runtime_shared of one version are one shared library, so separate
+# modules can each declare their own.
+coco_cc_runtime_shared(
+    name = "cc_runtime_1_5_7_again",
+    popili_version = "1.5.7",
+    target_compatible_with = NOT_ON_WINDOWS,
+)
+
+[
+    cc_shared_library(
+        name = "pinned_" + pkg,
+        dynamic_deps = [runtime],
+        tags = ["manual"],
+        user_link_flags = NO_UNDEFINED_SYMBOLS,
+        deps = ["//test/shared_library/%s:cc_1_5_7" % pkg],
+    )
+    for pkg, runtime in [
+        ("a", ":cc_runtime_1_5_7"),
+        ("b", ":cc_runtime_1_5_7_again"),
+    ]
+]
+
+cc_binary(
+    name = "two_pinned_runtimes",
+    srcs = ["test/empty.cc"],
+    dynamic_deps = [
+        ":pinned_a",
+        ":pinned_b",
+    ],
+    tags = ["manual"],
+)
+
+build_test(
+    name = "two_pinned_runtimes_test",
+    target_compatible_with = NOT_ON_WINDOWS,
+    targets = [":two_pinned_runtimes"],
+)
+
+# One shared library on top of another.
+cc_shared_library(
+    name = "layered_base",
+    dynamic_deps = [_RUNTIME_SHARED],
+    target_compatible_with = NOT_ON_WINDOWS,
+    user_link_flags = NO_UNDEFINED_SYMBOLS,
+    deps = ["//test/shared_library/a:cc"],
+)
+
+cc_shared_library(
+    name = "layered_top",
+    dynamic_deps = [":layered_base"],
+    target_compatible_with = NOT_ON_WINDOWS,
+    user_link_flags = NO_UNDEFINED_SYMBOLS,
+    deps = ["//test/shared_library/b:cc"],
+)
+
+cc_test(
+    name = "layered_test",
+    size = "small",
+    srcs = ["test/two.cc"],
+    dynamic_deps = [":layered_top"],
+    deps = [
+        "//test/shared_library/a:cc",
+        "//test/shared_library/b:cc",
+    ],
+)
+
+# A test linking generated mocks against generated code in a shared library.
+cc_shared_library(
+    name = "mocked",
+    dynamic_deps = [_RUNTIME_SHARED],
+    target_compatible_with = NOT_ON_WINDOWS,
+    user_link_flags = NO_UNDEFINED_SYMBOLS,
+    deps = ["//test/shared_library/a:cc"],
+)
+
+cc_test(
+    name = "mocks_test",
+    size = "small",
+    srcs = ["test/mocks.cc"],
+    dynamic_deps = [":mocked"],
+    deps = [
+        "//test/shared_library/a:cc_tst",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_shared_library(
+    name = "test_library",
+    tags = ["manual"],
+    deps = ["//test/shared_library/a:cc_tst"],
+)
+
+links_test(
+    name = "test_library_links_gmock_test",
+    size = "small",
+    expected = [
+        "coco_cc_runtime__1_5_8",
+        "libgtest",
+    ],
+    target_compatible_with = NOT_ON_WINDOWS,
+    target_under_test = ":test_library",
+)
+
+cc_shared_library(
+    name = "pinned",
+    tags = ["manual"],
+    deps = ["//test/shared_library/a:cc_1_5_7"],
+)
+
+links_test(
+    name = "pinned_links_its_runtime_test",
+    size = "small",
+    expected = ["coco_cc_runtime__1_5_7"],
+    target_compatible_with = NOT_ON_WINDOWS,
+    target_under_test = ":pinned",
+    unexpected = ["coco_cc_runtime__1_5_8"],
+)
+
+# Analysed only: this generated C calls nothing in the C runtime.
+cc_shared_library(
+    name = "c",
+    tags = ["manual"],
+    deps = ["//test/shared_library/c:lib"],
+)
+
+links_test(
+    name = "c_links_runtime_test",
+    size = "small",
+    expected = ["coco_c_runtime__1_5_8"],
+    target_compatible_with = NOT_ON_WINDOWS,
+    target_under_test = ":c",
+)
+
+# The runtime flag replaces rules_coco's runtime.
+cc_library(
+    name = "other_runtime",
+    srcs = ["other_runtime.cc"],
+    tags = ["manual"],
+)
+
+links_with_runtime_flag_test(
+    name = "runtime_flag_test",
+    size = "small",
+    expected = ["libother_runtime"],
+    target_compatible_with = NOT_ON_WINDOWS,
+    target_under_test = ":one",
+    unexpected = ["coco_cc_runtime"],
+)
+
+# Libraries of two versions whose runtimes have different namespaces, in one shared library: with
+# both runtimes linked into it, and with each runtime from its own shared runtime.
+cc_shared_library(
+    name = "mixed_static",
+    target_compatible_with = NOT_ON_WINDOWS,
+    user_link_flags = NO_UNDEFINED_SYMBOLS,
+    deps = [
+        "//test/shared_library/a:cc_testing",
+        "//test/shared_library/b:cc",
+    ],
+)
+
+cc_test(
+    name = "mixed_static_test",
+    size = "small",
+    srcs = ["test/mixed.cc"],
+    dynamic_deps = [":mixed_static"],
+    deps = [
+        "//test/shared_library/a:cc_testing",
+        "//test/shared_library/b:cc",
+    ],
+)
+
+coco_cc_runtime_shared(
+    name = "cc_runtime_testing",
+    popili_version = "testing",
+    target_compatible_with = NOT_ON_WINDOWS,
+)
+
+cc_shared_library(
+    name = "mixed_shared",
+    dynamic_deps = [
+        ":cc_runtime_testing",
+        _RUNTIME_SHARED,
+    ],
+    target_compatible_with = NOT_ON_WINDOWS,
+    user_link_flags = NO_UNDEFINED_SYMBOLS,
+    deps = [
+        "//test/shared_library/a:cc_testing",
+        "//test/shared_library/b:cc",
+    ],
+)
+
+cc_test(
+    name = "mixed_shared_test",
+    size = "small",
+    srcs = ["test/mixed.cc"],
+    dynamic_deps = [":mixed_shared"],
+    deps = [
+        "//test/shared_library/a:cc_testing",
+        "//test/shared_library/b:cc",
+    ],
+)
+
+links_test(
+    name = "mixed_shared_links_no_runtime_test",
+    size = "small",
+    target_compatible_with = NOT_ON_WINDOWS,
+    target_under_test = ":mixed_shared",
+    unexpected = ["coco_cc_runtime"],
+)
+
+missing_gmock_test(
+    name = "missing_gmock_test",
+    size = "small",
+    expected = [
+        ", which need GoogleMock, but --@rules_coco//coco:cc_test_runtime has none.",
+        "coco.cc_test_runtime(gmock = ",
+    ],
+    target_under_test = "//test/shared_library/a:cc_tst._gen",
+)

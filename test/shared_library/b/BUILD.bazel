@@ -1,0 +1,36 @@
+load("@rules_coco//coco:cc.bzl", "coco_cc_library")
+load("@rules_coco//coco:defs.bzl", "coco_generate", "coco_package")
+
+package(default_visibility = ["//test/shared_library:__subpackages__"])
+
+coco_package(
+    name = "pkg",
+    srcs = glob(["src/*.coco"]),
+    package = "Coco.toml",
+)
+
+coco_generate(
+    name = "cpp",
+    language = "cpp",
+    package = ":pkg",
+)
+
+coco_cc_library(
+    name = "cc",
+    srcs = ["probe.cc"],
+    hdrs = ["probe.h"],
+    generated_package = ":cpp",
+)
+
+coco_generate(
+    name = "cpp_1_5_7",
+    language = "cpp",
+    package = ":pkg",
+    popili_version = "1.5.7",
+)
+
+coco_cc_library(
+    name = "cc_1_5_7",
+    generated_package = ":cpp_1_5_7",
+    popili_version = "1.5.7",
+)

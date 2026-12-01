@@ -1,0 +1,13 @@
+port RunC {
+  function begin() : Nil
+  function stop() : Nil
+  machine M {
+    state Stopped {
+      begin() = setNextState(Started)
+    }
+
+    state Started {
+      stop() = setNextState(Stopped)
+    }
+  }
+}

@@ -67,7 +67,10 @@ no_execution_platform_test = analysistest.make(
         _VERSION_FLAG: "",
         _FORCE_FLAG: False,
         "//command_line_option:extra_execution_platforms": [_RISCV64],
+        # The runtime libraries link needs a C++ toolchain for the (riscv64) target.
+        "//command_line_option:extra_toolchains": [_RISCV64_CC_TOOLCHAIN],
         "//command_line_option:host_platform": _RISCV64,
+        "//command_line_option:platforms": [_RISCV64],
     },
     expect_failure = True,
 )
@@ -95,7 +98,7 @@ fetch_license_without_toolchain_test = analysistest.make(
     config_settings = {_VERSION_FLAG: "1.99.0", _FORCE_FLAG: False},
 )
 
-def popili_diagnostics_tests(name, registered_versions, targets, test_targets = [], fetch_license = None):
+def popili_diagnostics_tests(name, registered_versions, targets, test_targets = [], library_targets = [], fetch_license = None):
     """Declares the failure-message tests per target, plus a test_suite.
 
     Args:
@@ -103,6 +106,9 @@ def popili_diagnostics_tests(name, registered_versions, targets, test_targets = 
         registered_versions: The versions the workspace registers, the default first.
         targets: A dict mapping a short name to a target that resolves the Coco toolchain.
         test_targets: The short names in `targets` of test rules, which resolve it where the test runs.
+        library_targets: The short names in `targets` of C and C++ libraries. For a version without one,
+            their runtime's select() fails, which analysis tests can't observe, so they are only tested
+            without an execution platform.
         fetch_license: An optional `fetch_license` target, checked to yield no files.
     """
     default = registered_versions[0]
@@ -111,6 +117,20 @@ def popili_diagnostics_tests(name, registered_versions, targets, test_targets = 
     )
     tests = []
     for consumer, target in targets.items():
+        cases = ["no_execution_platform"]
+        no_execution_platform_test(
+            name = "%s_no_execution_platform_%s" % (name, consumer),
+            size = "small",
+            target_under_test = target,
+            expected = [
+                "needs popili %s (the default), which is registered, but none of the registered execution platforms can run it." % default,
+                registered,
+            ],
+        )
+        if consumer in library_targets:
+            tests += ["%s_%s_%s" % (name, case, consumer) for case in cases]
+            continue
+        cases += ["unknown_version", "alias_version", "local_without_local"]
         unknown_version_test(
             name = "%s_unknown_version_%s" % (name, consumer),
             size = "small",
@@ -142,19 +162,7 @@ def popili_diagnostics_tests(name, registered_versions, targets, test_targets = 
             ],
         )
 
-        no_execution_platform_test(
-            name = "%s_no_execution_platform_%s" % (name, consumer),
-            size = "small",
-            target_under_test = target,
-            expected = [
-                "needs popili %s (the default), which is registered, but none of the registered execution platforms can run it." % default,
-                registered,
-            ],
-        )
-        tests += [
-            "%s_%s_%s" % (name, case, consumer)
-            for case in ["unknown_version", "alias_version", "local_without_local", "no_execution_platform"]
-        ]
+        tests += ["%s_%s_%s" % (name, case, consumer) for case in cases]
 
     if TESTS_FOLLOW_TARGET_PLATFORM:
         for consumer in test_targets:

@@ -379,13 +379,13 @@ run_platform_popili_test(
 # Unpinned consumers: a pin would win over the flag these tests set.
 popili_diagnostics_tests(
     name = "popili_diagnostics",
+    library_targets = ["cc_library"],
     registered_versions = [
         "1.5.0",
         "1.5.1",
     ],
     targets = {
         "cc_library": ":flexible_cc._gen",
-        "cc_runtime": "@rules_coco//coco:cc_runtime",
         "fmt_test": ":flexible_fmt",
         "generate": ":flexible_cpp",
         "package": ":flexible",

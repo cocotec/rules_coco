@@ -12,54 +12,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Internal C++ runtime rule implementation."""
+"""Internal rules for the Coco runtimes."""
 
 load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
-load("//coco/private:coco.bzl", "COCO_TOOLCHAIN_TYPE", "CocoCcTestRuntimeInfo", "TOOLCHAIN_ATTRIBUTES", "coco_toolchain_or_fail", "popili_version_unpin")
-
-def _coco_cc_runtime_impl(ctx):
-    """Helper rule that provides the C++ runtime from the toolchain."""
-    toolchain = coco_toolchain_or_fail(ctx)
-    if not toolchain.cc_runtime:
-        fail("C++ runtime not available. Did you enable cc=True in coco.toolchain()?")
-
-    # Forward the cc_runtime target's providers
-    return [toolchain.cc_runtime[CcInfo], toolchain.cc_runtime[DefaultInfo]]
-
-coco_cc_runtime = rule(
-    implementation = _coco_cc_runtime_impl,
-    attrs = TOOLCHAIN_ATTRIBUTES,
-    toolchains = [COCO_TOOLCHAIN_TYPE],
-    doc = """Internal helper rule that provides the C++ runtime from the Coco toolchain.
-
-    This rule is not part of the public API and should not be used directly.
-    Use `coco_cc_library` or `coco_cc_test_library` instead.
-    """,
-)
-
-def _coco_cc_test_runtime_impl(ctx):
-    toolchain = coco_toolchain_or_fail(ctx)
-    runtime = toolchain.cc_test_runtime or toolchain.cc_runtime
-    if not runtime:
-        fail("C++ runtime not available. Did you enable cc=True in coco.toolchain()?")
-    return [
-        runtime[CcInfo],
-        runtime[DefaultInfo],
-        CocoCcTestRuntimeInfo(gmock = bool(toolchain.cc_test_runtime)),
-    ]
-
-coco_cc_test_runtime = rule(
-    implementation = _coco_cc_test_runtime_impl,
-    attrs = TOOLCHAIN_ATTRIBUTES,
-    toolchains = [COCO_TOOLCHAIN_TYPE],
-    doc = """Internal: what coco_cc_test_library links.
-
-    The toolchain's `cc_test_runtime`: the C++ runtime, GoogleMock and the runtime's
-    coco/gmock_helpers.h. Without one, the plain `cc_runtime`, which suffices for generated test
-    code that is not mocks; the library's _coco_cc_pin fails when its packages generate mocks.
-    """,
-)
+load("@rules_cc//cc/common:cc_shared_library_info.bzl", "CcSharedLibraryInfo")
+load("//coco/private:coco.bzl", "popili_version_pin", "popili_version_unpin")
 
 def _coco_cc_runtime_extra_deps_impl(ctx):
     return [
@@ -69,6 +27,8 @@ def _coco_cc_runtime_extra_deps_impl(ctx):
 
 coco_cc_runtime_extra_deps = rule(
     implementation = _coco_cc_runtime_extra_deps_impl,
+    # For cc_shared_library, which walks only into rules that provide CcInfo.
+    provides = [CcInfo],
     attrs = {
         "deps": attr.label_list(
             providers = [CcInfo],
@@ -82,4 +42,24 @@ coco_cc_runtime_extra_deps = rule(
     affect its extra deps: built there too, they would be built once per pinned version, and a
     binary that also links them would get two copies.
     """,
+)
+
+def _coco_cc_runtime_shared_impl(ctx):
+    shared = ctx.attr._shared
+    return [shared[CcSharedLibraryInfo], shared[DefaultInfo], shared[OutputGroupInfo]]
+
+coco_cc_runtime_shared = rule(
+    implementation = _coco_cc_runtime_shared_impl,
+    cfg = popili_version_pin,
+    attrs = {
+        "popili_version": attr.string(
+            mandatory = True,
+            doc = "A registered Popili version, such as `\"1.5.7\"` or `\"stable\"`.",
+        ),
+        "_shared": attr.label(default = Label("//coco:cc_runtime_shared")),
+    },
+    provides = [CcSharedLibraryInfo],
+    doc = "The Coco C++ runtime of `popili_version` as a shared library, for the `dynamic_deps` of shared libraries " +
+          "with code of that version. `@rules_coco//coco:cc_runtime_shared` is the runtime of the build's version. " +
+          "See [Shared libraries](../shared-libraries.md#popili-versions).",
 )

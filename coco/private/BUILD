@@ -171,6 +171,15 @@ bzl_library(
 )
 
 bzl_library(
+    name = "cc_runtime_bzl",
+    srcs = ["cc_runtime.bzl"],
+    deps = [
+        ":coco_bzl",
+        "@rules_cc//cc:defs_bzl",
+    ],
+)
+
+bzl_library(
     name = "cc_library_bzl",
     srcs = ["cc_library.bzl"],
     deps = [

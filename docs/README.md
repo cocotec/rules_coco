@@ -12,6 +12,7 @@
   backend.
 - [Formatting and diagrams](formatting-and-diagrams.md): [`coco_fmt_test`](reference/defs.md#coco_fmt_test),
   architecture, state and counterexample diagrams.
+- [Shared libraries](shared-libraries.md): Coco code in `cc_shared_library` targets.
 - [Popili versions](popili-versions.md): registering several versions, pinning targets, version flags.
 - [Custom toolchains](toolchains.md): a local Popili distribution, or a toolchain of your own.
 - [Older C++ compilers](old-compilers.md): supplying Boost for GCC 4.x.

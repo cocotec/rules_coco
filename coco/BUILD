@@ -13,18 +13,38 @@
 # limitations under the License.
 
 load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
-load("//coco/private:c_runtime.bzl", "coco_c_runtime")
-load("//coco/private:cc_runtime.bzl", "coco_cc_runtime", "coco_cc_test_runtime")
 
 package(default_visibility = ["//visibility:public"])
 
 toolchain_type(name = "toolchain_type")
 
-coco_c_runtime(name = "c_runtime")
+# The runtimes generated libraries link: by default, the build's version's, from the hub.
+label_flag(
+    name = "c_runtime",
+    build_setting_default = "@coco_toolchains//runtimes:c_runtime",
+)
 
-coco_cc_runtime(name = "cc_runtime")
+label_flag(
+    name = "cc_runtime",
+    build_setting_default = "@coco_toolchains//runtimes:cc_runtime",
+)
 
-coco_cc_test_runtime(name = "cc_test_runtime")
+label_flag(
+    name = "cc_test_runtime",
+    build_setting_default = "@coco_toolchains//runtimes:cc_test_runtime",
+)
+
+# For programs with Coco code in several shared libraries; see docs/shared-libraries.md. Plain
+# aliases: they link the runtimes above, so the flags already change them.
+alias(
+    name = "c_runtime_shared",
+    actual = "@coco_toolchains//runtimes:c_runtime_shared",
+)
+
+alias(
+    name = "cc_runtime_shared",
+    actual = "@coco_toolchains//runtimes:cc_runtime_shared",
+)
 
 # Export key public Starlark files
 exports_files([
@@ -69,6 +89,7 @@ bzl_library(
     srcs = ["cc.bzl"],
     deps = [
         "//coco/private:cc_library_bzl",
+        "//coco/private:cc_runtime_bzl",
     ],
 )
 

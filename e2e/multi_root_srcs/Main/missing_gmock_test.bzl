@@ -11,7 +11,7 @@ load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
 def _missing_gmock_test_impl(ctx):
     env = analysistest.begin(ctx)
     asserts.expect_failure(env, "compiles the mocks of ")
-    asserts.expect_failure(env, ", which need GoogleMock, but the Coco toolchain ")
+    asserts.expect_failure(env, ", which need GoogleMock, but --@rules_coco//coco:cc_test_runtime has none.")
     asserts.expect_failure(env, "coco.cc_test_runtime(gmock = \"@googletest//:gtest\")")
     return analysistest.end(env)
 
