@@ -1,0 +1,15 @@
+import unqualified RunA
+
+@runtime(.MultiThreaded)
+component CompA {
+  val client : Provided<RunA>
+  machine M {
+    state Stopped {
+      client.begin() = setNextState(Started)
+    }
+
+    state Started {
+      client.stop() = setNextState(Stopped)
+    }
+  }
+}

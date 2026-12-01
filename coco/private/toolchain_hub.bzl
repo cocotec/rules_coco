@@ -457,6 +457,71 @@ def _render_any_mode(name, modes, default):
         fallback = conditions[0],
     )
 
+_RUNTIME_ALIAS_TEMPLATE = """
+alias(
+    name = "{name}",
+    actual = select({branches}),
+    visibility = ["//visibility:public"],
+)
+"""
+
+_RUNTIMES = ["c_runtime", "cc_runtime", "cc_test_runtime"]
+
+# One per version, as both rules_cc and the loader need two versions to have different names.
+_RUNTIME_SHARED_TEMPLATE = """
+cc_shared_library(
+    name = "{name}",
+    target_compatible_with = select({{
+        "@platforms//os:windows": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }}),
+    deps = ["@rules_coco//coco:{runtime}"],
+)
+"""
+
+def render_runtimes_build(entries, runtimes):
+    """Renders the hub's `runtimes` package: the defaults of //coco:cc_runtime and friends, and the shared runtimes.
+
+    Each runtime selects the version's runtime with the toolchains' config_settings, else
+    //coco/private:missing_<runtime>, which fails.
+
+    Args:
+      entries: A struct as returned by `toolchain_hub_entries`.
+      runtimes: Map of `c_runtime`, `cc_runtime` and `cc_test_runtime` to a map of version (or `local`) to
+        its runtime's label.
+
+    Returns:
+      The BUILD file content.
+    """
+    versions = [v for v in entries.registered_versions if v != LOCAL_VERSION]
+    aliases = []
+    for name in _RUNTIMES:
+        by_version = runtimes.get(name, {})
+        branches = {}
+        for version, version_suffix in entries.version_suffixes.items():
+            if version in by_version:
+                branches["//:version_%s" % version_suffix] = by_version[version]
+        if versions and versions[0] in by_version:
+            branches["//:version_default"] = by_version[versions[0]]
+        branches["//conditions:default"] = "@rules_coco//coco/private:missing_%s" % name
+        aliases.append(_RUNTIME_ALIAS_TEMPLATE.format(name = name, branches = repr(branches)))
+
+    shared = []
+    for name in ["c_runtime", "cc_runtime"]:
+        branches = {
+            "//:version_%s" % suffix: ":coco_%s_%s" % (name, suffix)
+            for suffix in entries.version_suffixes.values()
+        }
+        if versions:
+            branches["//:version_default"] = branches["//:version_%s" % entries.version_suffixes[versions[0]]]
+        branches["//conditions:default"] = ":coco_%s" % name
+        aliases.append(_RUNTIME_ALIAS_TEMPLATE.format(name = name + "_shared", branches = repr(branches)))
+        shared += [
+            _RUNTIME_SHARED_TEMPLATE.format(name = target[1:], runtime = name)
+            for target in sorted({target: None for target in branches.values()})
+        ]
+    return 'load("@rules_cc//cc:defs.bzl", "cc_shared_library")\n' + "".join(aliases + shared)
+
 def _coco_toolchain_hub_impl(repository_ctx):
     """Implementation of the coco toolchain hub repository rule."""
     repository_ctx.file("WORKSPACE.bazel", """workspace(name = "{}")""".format(
@@ -470,6 +535,11 @@ def _coco_toolchain_hub_impl(repository_ctx):
         license_source = repository_ctx.attr.license_source,
     )
     repository_ctx.file("BUILD.bazel", render_toolchain_hub_build(entries))
+    repository_ctx.file("runtimes/BUILD.bazel", render_runtimes_build(entries, {
+        "c_runtime": repository_ctx.attr.c_runtimes,
+        "cc_runtime": repository_ctx.attr.cc_runtimes,
+        "cc_test_runtime": repository_ctx.attr.cc_test_runtimes,
+    }))
 
 coco_toolchain_hub = repository_rule(
     doc = (
@@ -477,6 +547,9 @@ coco_toolchain_hub = repository_rule(
         "This allows registering all toolchains with a single `:all` target."
     ),
     attrs = {
+        "c_runtimes": attr.string_dict(doc = "Version to its C runtime."),
+        "cc_runtimes": attr.string_dict(doc = "Version to its C++ runtime."),
+        "cc_test_runtimes": attr.string_dict(doc = "Version to what its coco_cc_test_library links."),
         "has_local": attr.bool(
             doc = "Whether a local popili distribution is registered, as a host-only toolchain.",
             default = False,
@@ -535,6 +608,13 @@ def declare_coco_toolchains(
     coco_preferences_repository(name = "io_cocotec_coco_preferences")
     coco_local_licenses_repository(name = "io_cocotec_licensing_local")
 
+    # Each version's runtimes, for the hub's runtimes package.
+    runtimes = {name: {} for name in _RUNTIMES}
+
+    def _cc_runtimes(version, repo):
+        runtimes["cc_runtime"][version] = "@%s//:runtime" % repo
+        runtimes["cc_test_runtime"][version] = "@%s//:test_runtime" % repo if cc_test_runtime_gmock else "@rules_coco//coco:cc_runtime"
+
     for version in versions:
         version_suffix = version_to_repo_suffix(version)
 
@@ -551,10 +631,6 @@ def declare_coco_toolchains(
                 for (os, arch) in COCO_TOOLCHAIN_PLATFORMS
             },
         )
-
-        # Set up C++ runtime if requested (version-specific)
-        cc_runtime_label = None
-        cc_test_runtime_label = None
         if cc:
             coco_cc_runtime_repository(
                 name = cc_runtime_repo_name(version_suffix),
@@ -562,28 +638,19 @@ def declare_coco_toolchains(
                 extra_deps = cc_runtime_extra_deps_by_version.get(version, []),
                 gmock = cc_test_runtime_gmock,
             )
-            cc_runtime_label = "@%s//:runtime" % cc_runtime_repo_name(version_suffix)
-            if cc_test_runtime_gmock:
-                cc_test_runtime_label = "@%s//:test_runtime" % cc_runtime_repo_name(version_suffix)
-
-        # Set up C runtime if requested (version-specific)
-        c_runtime_label = None
+            _cc_runtimes(version, cc_runtime_repo_name(version_suffix))
         if c:
             coco_c_runtime_repository(
                 name = c_runtime_repo_name(version_suffix),
                 version = version,
             )
-            c_runtime_label = "@%s//:runtime" % c_runtime_repo_name(version_suffix)
-
+            runtimes["c_runtime"][version] = "@%s//:runtime" % c_runtime_repo_name(version_suffix)
         for (os, arch) in COCO_TOOLCHAIN_PLATFORMS:
             coco_toolchain_repository(
                 name = toolchain_repo_name(os, arch, version_suffix),
                 arch = arch,
                 os = os,
                 version = version,
-                cc_runtime_label = cc_runtime_label,
-                cc_test_runtime_label = cc_test_runtime_label,
-                c_runtime_label = c_runtime_label,
                 license_source = license_source,
                 license_token = license_token,
                 auth_token_path = auth_token_path,
@@ -598,9 +665,6 @@ def declare_coco_toolchains(
             protocol_version = local.license_protocol_version or license_protocol_version(LOCAL_VERSION),
             popili = local.popili,
         )
-
-        cc_runtime_label = None
-        cc_test_runtime_label = None
         if local.cc_runtime:
             coco_cc_local_runtime_repository(
                 name = LOCAL_CC_RUNTIME_REPO_NAME,
@@ -608,24 +672,16 @@ def declare_coco_toolchains(
                 extra_deps = cc_runtime_extra_deps_by_version.get(LOCAL_VERSION, []),
                 gmock = cc_test_runtime_gmock,
             )
-            cc_runtime_label = "@%s//:runtime" % LOCAL_CC_RUNTIME_REPO_NAME
-            if cc_test_runtime_gmock:
-                cc_test_runtime_label = "@%s//:test_runtime" % LOCAL_CC_RUNTIME_REPO_NAME
-
-        c_runtime_label = None
+            _cc_runtimes(LOCAL_VERSION, LOCAL_CC_RUNTIME_REPO_NAME)
         if local.c_runtime:
             coco_c_local_runtime_repository(
                 name = LOCAL_C_RUNTIME_REPO_NAME,
                 path = local.c_runtime,
             )
-            c_runtime_label = "@%s//:runtime" % LOCAL_C_RUNTIME_REPO_NAME
-
+            runtimes["c_runtime"][LOCAL_VERSION] = "@%s//:runtime" % LOCAL_C_RUNTIME_REPO_NAME
         coco_local_toolchain_repository(
             name = LOCAL_TOOLCHAIN_REPO_NAME,
             path = local.popili,
-            cc_runtime_label = cc_runtime_label,
-            cc_test_runtime_label = cc_test_runtime_label,
-            c_runtime_label = c_runtime_label,
             license_protocol_version = local.license_protocol_version,
             hub_name = hub_name,
             local_acquire_licenses = "@%s//:licenses" % license_fetch_repo_name(local_suffix),
@@ -636,6 +692,9 @@ def declare_coco_toolchains(
 
     coco_toolchain_hub(
         name = hub_name,
+        c_runtimes = runtimes["c_runtime"],
+        cc_runtimes = runtimes["cc_runtime"],
+        cc_test_runtimes = runtimes["cc_test_runtime"],
         versions = versions,
         has_local = local != None,
         hub_name = hub_name,

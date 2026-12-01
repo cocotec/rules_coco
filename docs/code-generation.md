@@ -1,9 +1,9 @@
 # Generating code
 
-Code is generated from a [`coco_package`](packages.md) with `coco_generate`, and compiled with the normal bazel rules
-for the target language (e.g. `rules_cc` for C/C++). See
-[where generated code goes](packages.md#where-generated-code-goes) for the output layout and how to include generated
-headers.
+Code is generated from a [`coco_package`](packages.md) with `coco_generate`. Compile C++ and C with
+[`coco_cc_library`](reference/cc.md#coco_cc_library) and [`coco_c_library`](reference/c.md#coco_c_library), and other
+languages with their normal Bazel rules. See [where generated code goes](packages.md#where-generated-code-goes) for the
+output layout and how to include generated headers.
 
 ## C++ code generation
 
@@ -30,6 +30,11 @@ coco_cc_library(
     generated_package = ":my_package_cc_src",
 )
 ```
+
+Use it rather than a `cc_library` that depends on `@rules_coco//coco:cc_runtime`. `coco_cc_library` links the runtime of
+its [`popili_version`](popili-versions.md#pinning-targets), fails if another version generated the code, and sets the
+include path for the generated headers. `cc_runtime` is always the runtime of the build's version, so pinned code could
+get the wrong one. The same goes for `coco_c_library` and `c_runtime`.
 
 If your project wraps `cc_library` in a macro of its own, for example to add default `copts`, pass it as `library_rule`
 and `coco_cc_library` calls it instead of rules_cc's `cc_library`, with the same attributes:

@@ -49,7 +49,7 @@ coco_repositories(
 `MODULE.bazel` cannot load `.bzl` files, so in bzlmod list the versions manually in
 [`coco.toolchain`](reference/extensions.md#coco.toolchain).
 
-Registering versions is cheap: Popili and its runtimes are downloaded only for the versions targets actually use. Two
+Registering versions is cheap: a build downloads Popili and its runtimes only for the versions its targets use. Two
 things to be aware of, though:
 
 - When the first version is an alias such as `"stable"`, or the list is `AVAILABLE_STABLE_VERSIONS`, upgrading

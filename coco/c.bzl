@@ -15,6 +15,9 @@
 """C integration macros for Coco-generated code."""
 
 load("//coco/private:cc_library.bzl", "coco_library", "coco_test_library")
+load("//coco/private:cc_runtime.bzl", _coco_c_runtime_shared = "coco_c_runtime_shared")
+
+coco_c_runtime_shared = _coco_c_runtime_shared
 
 _C_RUNTIME = Label("//coco:c_runtime")
 

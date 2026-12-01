@@ -82,8 +82,6 @@ load("@rules_coco//coco:toolchain.bzl", "coco_toolchain")
 coco_toolchain(
     name = "my_popili",
     coco = "//path/to:popili",
-    # cc_runtime = "//path/to:cpp_runtime",  # optional cc_library, for coco_cc_library
-    # cc_test_runtime = "//path/to:cpp_test_runtime",  # optional: cc_runtime + gmock + coco/gmock_helpers.h, for coco_cc_test_library
     popili_version = "1.5.8",  # required: the version of that popili, not an alias
     # For local_acquire licensing: the licence @my_licence acquires (see below), only under that mode.
     local_acquire_licenses = select({
@@ -97,6 +95,16 @@ toolchain(
     toolchain = ":my_popili",
     toolchain_type = "@rules_coco//coco:toolchain_type",
 )
+```
+
+For `coco_cc_library` and `coco_c_library`, set the version and the runtimes of that popili in `.bazelrc`
+(`cc_test_runtime` is the runtime with GoogleMock and `coco/gmock_helpers.h`, or `cpp_runtime` without them):
+
+```
+common --@rules_coco//:version=1.5.8
+common --@rules_coco//coco:cc_runtime=//path/to:cpp_runtime
+common --@rules_coco//coco:cc_test_runtime=//path/to:cpp_test_runtime
+common --@rules_coco//coco:c_runtime=//path/to:c_runtime
 ```
 
 Use this when one `popili`, built in your repository, should run every target. A `toolchain()` without `target_settings`

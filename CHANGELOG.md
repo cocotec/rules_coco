@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   otherwise. See [Licence modes](docs/licensing.md#licence-modes).
 - A bring-your-own toolchain can now list its own licence server to be used with the `local_acquire` licence mode. See
   [Bring your own toolchain](docs/toolchains.md#bring-your-own-toolchain).
+- `@rules_coco//coco:cc_runtime_shared` and `c_runtime_shared` allow the language runtimes to be used as shared
+  libraries. See [Shared libraries](docs/shared-libraries.md).
 
 ### Changed
 
@@ -26,6 +28,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Breaking:** under `local_acquire`, a bring-your-own `coco_toolchain` must set its new `local_acquire_licenses`, for
   example to a `coco_license_repository`, for Popili to get the acquired licence. `fetch_license` has been removed. See
   [Bring your own toolchain](docs/toolchains.md#bring-your-own-toolchain).
+- **Breaking:** `@rules_coco//coco:cc_runtime`, `cc_test_runtime` and `c_runtime` are now flags, defaulting to the
+  runtime of the build's version, and `coco_toolchain` no longer has `cc_runtime`, `cc_test_runtime` and `c_runtime`.
 
 ### Deprecated
 
@@ -39,6 +43,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Fixed a bug that meant `coco_verify_test` on Windows did not write its JUnit results to the file Bazel reads.
 - Fixed a bug that meant `local_acquire` ignored `COCOTEC_AUTH_TOKEN_FILE`. It now takes precedence over
   `COCOTEC_AUTH_TOKEN`. See [Licence modes](docs/licensing.md#licence-modes).
+- A `cc_shared_library` of Coco C or C++ code now links the Coco runtime. Previously it left it out.
 
 ## [0.4.0] - 2026-11-19
 
