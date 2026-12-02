@@ -35,9 +35,9 @@ def _coco_bootstrap_deps():
     """Fetches the dependencies the generated repositories need, if absent.
 
     Only reaches repositories the user has not already declared, so a workspace pinning
-    its own bazel_skylib or platforms keeps it. `native.existing_rule` only sees
-    repositories declared earlier in the same WORKSPACE file, so `coco_repositories`
-    should come after any such pin.
+    its own bazel_skylib keeps it. `native.existing_rule` only sees repositories declared
+    earlier in the same WORKSPACE file, so `coco_repositories` should come after any such
+    pin.
     """
     if native.existing_rule("bazel_skylib") == None:
         http_archive(
@@ -47,16 +47,6 @@ def _coco_bootstrap_deps():
                 "https://github.com/bazelbuild/bazel-skylib/releases/download/1.9.2/bazel-skylib-1.9.2.tar.gz",
             ],
             sha256 = "37cdfbc6faefea94f7b37760a305c98c08981116c2bc9e821e3b423221fad8c8",
-        )
-
-    if native.existing_rule("platforms") == None:
-        http_archive(
-            name = "platforms",
-            urls = [
-                "https://mirror.bazel.build/github.com/bazelbuild/platforms/releases/download/1.1.0/platforms-1.1.0.tar.gz",
-                "https://github.com/bazelbuild/platforms/releases/download/1.1.0/platforms-1.1.0.tar.gz",
-            ],
-            sha256 = "dbad4a23abcca6171e47b79edc53bd6a41067a3b75f9e8b104656b459ff25046",
         )
 
 # buildifier: disable=unnamed-macro
