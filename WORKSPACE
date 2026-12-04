@@ -80,7 +80,7 @@ coco_repositories(
 
 http_archive(
     name = "googletest",
-    sha256 = "12ef65654dc01ab40f6f33f9d02c04f2097d2cd9fbe48dc6001b29543583b0ad",
-    strip_prefix = "googletest-8d51ffdfab10b3fba636ae69bc03da4b54f8c235",
-    urls = ["https://github.com/google/googletest/archive/8d51ffdfab10b3fba636ae69bc03da4b54f8c235.zip"],
+    sha256 = "e72273f30526ed7c6ea6f1a2cf61c534d7028c5a1db4e156eb0bc15c3c857495",
+    strip_prefix = "googletest-d8a8cd5ba501883131dfe41e39ee33759371b6e0",
+    urls = ["https://github.com/google/googletest/archive/d8a8cd5ba501883131dfe41e39ee33759371b6e0.zip"],
 )
