@@ -18,9 +18,9 @@ load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 
 http_archive(
     name = "rules_cc",
-    sha256 = "1de5b47721fce0af0dd453b3071228fdfc44bd18199826b3f0b03b423aae9f65",
-    strip_prefix = "rules_cc-0.2.18",
-    url = "https://github.com/bazelbuild/rules_cc/releases/download/0.2.18/rules_cc-0.2.18.tar.gz",
+    sha256 = "ea7344c3751f4dee1487423affa32e7d676095204d55709fcdc27ef78826eda3",
+    strip_prefix = "rules_cc-0.2.30",
+    url = "https://github.com/bazelbuild/rules_cc/releases/download/0.2.30/rules_cc-0.2.30.tar.gz",
 )
 
 http_archive(
