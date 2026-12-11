@@ -25,9 +25,9 @@ http_archive(
 
 http_archive(
     name = "bazel_features",
-    sha256 = "790b660c9cb35adb91071a4f6e62d29988a7383cbb948b39aa7c0065eea1e035",
-    strip_prefix = "bazel_features-1.54.1",
-    url = "https://github.com/bazel-contrib/bazel_features/releases/download/v1.54.1/bazel_features-v1.54.1.tar.gz",
+    sha256 = "6791dbf85c0a8edf5be06d74bdf5161470dc91a802f4734cbf84d7d335cb3d9e",
+    strip_prefix = "bazel_features-1.57.0",
+    url = "https://github.com/bazel-contrib/bazel_features/releases/download/v1.57.0/bazel_features-v1.57.0.tar.gz",
 )
 
 http_archive(
