@@ -54,8 +54,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git config --global user.name "cocotec-automation[bot]"
-          git config --global user.email "244153713+cocotec-automation[bot]@users.noreply.github.com"
+          git config --global user.name "cocotec-public-automation[bot]"
+          git config --global user.email "367828951+cocotec-public-automation[bot]@users.noreply.github.com"
 
           open_pr() {
             local base=$1 bump=$2
