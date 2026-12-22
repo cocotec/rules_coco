@@ -2414,28 +2414,14 @@ def _popili_handle(ctx, toolchain, package, from_runfiles):
     return struct(**members)
 
 def popili_rule(implementation, attrs = {}, package = False, test = False, executable = False, doc = "", provides = []):
-    """Defines a rule that runs popili, with the plumbing rules_coco's own rules have.
+    """Creates a rule that runs Popili.
 
-    The rule takes `popili_version` and resolves the Coco toolchain like `coco_generate` does: a
-    pin wins over `--@rules_coco//:version` unless `--@rules_coco//:force_version` is set, and a
-    missing toolchain or a version mismatch fails with rules_coco's message. The implementation is
-    called as `implementation(ctx, popili)`, where `popili` is a struct:
-
-    - `version`: the resolved toolchain's popili version, such as `"1.5.1"`, or `"local"`.
-    - `executable`: the popili binary, a `File`. Running it takes the licence and preferences
-      arguments, so use `run` or `script` rather than the file itself.
-    - `package`: with `package = True`, the `CocoPackageInfo` of the `package` attribute.
-    - `run(arguments, outputs, inputs = [], mnemonic = "Popili", progress_message = None,
-      quiet_on_success = False)` (rules only): registers an action running popili with `arguments`
-      after the startup arguments, the licence and preferences files, the package's files when
-      there is one, and `inputs` (a list or depset) as inputs. With `quiet_on_success`, for an
-      action whose output reports what it was meant to find, what popili prints is kept in a log
-      beside the first output (`<output>.popili.log`) and shown only if popili fails.
-    - `script(arguments)` and `runfiles` (tests and executables only): the wrapper script running
-      popili with `arguments` from the runfiles, and the depset of files it needs there.
-      Return `DefaultInfo(executable = popili.script(...), runfiles = ctx.runfiles(transitive_files = popili.runfiles))`.
+    Use this to run a Popili command that rules_coco has no rule for. For example, this defines a
+    test that typechecks a package:
 
     ```starlark
+    load("@rules_coco//coco:defs.bzl", "popili_rule")
+
     def _typecheck_test_impl(ctx, popili):
         return DefaultInfo(
             executable = popili.script(["typecheck"]),
@@ -2449,24 +2435,39 @@ def popili_rule(implementation, attrs = {}, package = False, test = False, execu
     )
     ```
 
+    Popili runs with the same licence and preferences as in the other rules. Targets can set
+    `popili_version`, see [Pinning targets](../popili-versions.md#pinning-targets).
+
+    The `popili` argument has these fields:
+
+    - `version`: The version of Popili, such as `"1.5.1"` or `"local"`.
+    - `executable`: The Popili binary. Use `run` or `script` to run it, as they add the licence and
+      preferences.
+    - `package`: The `CocoPackageInfo` of the package. Requires `package = True`.
+
+    Tests and executables also have:
+
+    - `script(arguments)`: Creates a script that runs Popili with the given arguments.
+    - `runfiles`: The files the script needs.
+
+    Other rules have:
+
+    - `run(arguments, outputs, inputs, mnemonic, progress_message, quiet_on_success)`: Adds an action
+      that runs Popili. Only `arguments` and `outputs` are required. The package's files are added to
+      `inputs` automatically. `quiet_on_success = True` hides Popili's output unless the action fails.
+
     Args:
-        implementation: The function called as `implementation(ctx, popili)`, returning the rule's providers.
-        attrs: The rule's own attributes, as for `rule()`, private ones included. `popili_version`,
-            `package` with `package = True`, and the private attributes the factory adds are its
-            own; using one of their names is an error.
-        package: Whether to add `package`, a mandatory label of the `coco_package` popili runs
-            on. The rule then fails when the package's `popili_versions` do not list the version it
-            runs, like `coco_generate` does, and `run` and `script` pass the package to popili.
-        test: Whether the rule is a test (`rule(test = True)`), which runs popili from its runfiles.
-        executable: Whether the rule is an executable (`rule(executable = True)`), such as a
-            formatter to `bazel run`, which runs popili from its runfiles like a test. It gets the
-            popili of the platform `bazel run` executes it on: on Bazel 9+ an execution platform
-            matching the target platform is preferred, on Bazel 8 the rule is constrained to the host.
-        doc: The rule's documentation, as for `rule()`.
-        provides: The providers the rule promises, as for `rule()`.
+        implementation: Function that takes `ctx` and `popili`, and returns the rule's providers.
+        attrs: Attributes to add to the rule.
+        package: Whether to add a mandatory `package` attribute, for the `coco_package` to run
+            Popili on.
+        test: Whether this is a test rule.
+        executable: Whether targets can be run using `bazel run`.
+        doc: Documentation for the rule.
+        provides: Providers that the rule returns.
 
     Returns:
-        The rule.
+        The new rule.
     """
     reserved = _popili_rule_reserved_attribute(attrs, package)
     if reserved:

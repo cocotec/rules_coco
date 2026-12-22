@@ -14,8 +14,7 @@
 
 """Rules defined with popili_rule, one of each flavour: an action, a test and a binary."""
 
-# popili_rule is private to rules_coco; its own tests may load it.
-load("@rules_coco//coco/private:coco.bzl", "popili_rule")  # buildifier: disable=bzl-visibility
+load("@rules_coco//coco:defs.bzl", "popili_rule")
 
 def _popili_component_diagram_impl(ctx, popili):
     out = ctx.actions.declare_file(ctx.label.name + ".svg")

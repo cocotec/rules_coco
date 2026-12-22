@@ -29,6 +29,7 @@ load(
     _coco_test_outputs_name = "coco_test_outputs_name",
     _coco_verify_test = "coco_verify_test",
     _coco_workspace = "coco_workspace",
+    _popili_rule = "popili_rule",
 )
 load(
     "//coco/private:diagram.bzl",
@@ -73,5 +74,7 @@ coco_state_diagram = _coco_state_diagram
 coco_counterexample_diagram = _coco_counterexample_diagram
 
 counterexample_options = _counterexample_options
+
+popili_rule = _popili_rule
 
 LICENSE_SOURCES = _LICENSE_SOURCES
