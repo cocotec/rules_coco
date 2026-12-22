@@ -137,8 +137,9 @@ coco_license_repository(
 )
 ```
 
-The `select()` acquires only under `local_acquire`. If the toolchain's own `license_source` is `local_acquire`, also add
-`"@rules_coco//config/license_source:unset": "@my_licence//:licenses"`.
+The `select()` acquires only under `local_acquire`. To use `auto`, add the same entry for
+`@rules_coco//config/license_source:auto`. If the toolchain's own `license_source` is either of these, also add one for
+`@rules_coco//config/license_source:unset`.
 
 `cocotec_licensing_server` is deprecated and ignored: the licence repository names the server.
 

@@ -23,6 +23,7 @@ and the [network access](https://cocotec.io/popili/doc/1.6/tools/connectivity.ht
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------- |
 | `local_user` (default) | the licence already activated on the machine running Bazel                                                       | no               |
 | `local_acquire`        | `COCOTEC_AUTH_TOKEN_FILE` or `COCOTEC_AUTH_TOKEN` on the machine running Bazel, passed with `--repo_env`         | no               |
+| `auto`                 | the same as `local_acquire` if a token is set, and as `local_user` otherwise                                     | no               |
 | `action_environment`   | whatever Popili finds in each action's environment, such as an injected `COCOTEC_AUTH_TOKEN`                     | yes              |
 | `action_file`          | a token file at [`--@rules_coco//:auth_token_path`](flags.md#auth_token_path) on every machine that runs actions | yes              |
 | `token`                | a token passed with [`--@rules_coco//:license_token`](flags.md#license_token), for workload identity federation  | yes              |
@@ -49,6 +50,8 @@ and the [network access](https://cocotec.io/popili/doc/1.6/tools/connectivity.ht
   through other mechanisms. **Requires Popili 1.5.2 or later.** rules_coco does not check either requirement: without an
   `auth_token_path`, Popili runs with no token and fails to find a licence.
 
+- `auto`: The same as `local_acquire` if `COCOTEC_AUTH_TOKEN_FILE` or `COCOTEC_AUTH_TOKEN` is set, and as `local_user`
+  otherwise. Not compatible with remote execution.
 - `local_acquire`: rules_coco acquires a licence on the local machine using a machine token when Bazel fetches
   repositories, and all actions then share it. Set `COCOTEC_AUTH_TOKEN_FILE` to the absolute path of a file containing
   the token, or `COCOTEC_AUTH_TOKEN` to the token itself, and pass the variable using `--repo_env`, for example
@@ -67,10 +70,10 @@ and the [network access](https://cocotec.io/popili/doc/1.6/tools/connectivity.ht
   [`--@rules_coco//:license_token`](flags.md#license_token) must be set as well. This works with remote execution but it
   is only recommended when using workload identity federation as `COCOTEC_AUTH_TOKEN` is not a secret in that case.
 
-`local_user` and `local_acquire` read a licence on the machine running Bazel, so Popili's actions and tests always run
-on the host, even with remote execution enabled: rules_coco tags them `no-remote-exec`. They are therefore not
-compatible with settings such as `--spawn_strategy=remote`. An execution platform with this machine's OS and CPU must be
-registered; Bazel registers the host by default unless `--host_platform` replaces it.
+`local_user`, `local_acquire` and `auto` read a licence on the machine running Bazel, so Popili's actions and tests
+always run on the host, even with remote execution enabled: rules_coco tags them `no-remote-exec`. They are therefore
+not compatible with settings such as `--spawn_strategy=remote`. An execution platform with this machine's OS and CPU
+must be registered; Bazel registers the host by default unless `--host_platform` replaces it.
 
 ## Selecting a mode
 

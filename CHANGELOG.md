@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - `popili_rule` can now be used to write custom rules that run Popili. See
   [Custom rules](docs/reference/README.md#custom-rules).
+- Added the `auto` licence mode, which is the same as `local_acquire` if a machine token is set, and as `local_user`
+  otherwise. See [Licence modes](docs/licensing.md#licence-modes).
 - A bring-your-own toolchain can now list its own licence server to be used with the `local_acquire` licence mode. See
   [Bring your own toolchain](docs/toolchains.md#bring-your-own-toolchain).
 

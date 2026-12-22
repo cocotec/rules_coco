@@ -152,7 +152,7 @@ jobs:
               bazel_version: "8.4.2",
               build_system: "bzlmod",
               verification_backend: "local",
-              license_source: "local_acquire",
+              license_source: "auto",
               auth_token_path: "",
             }
           - {

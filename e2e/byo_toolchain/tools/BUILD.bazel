@@ -11,8 +11,9 @@ coco_toolchain(
     name = "byo_popili",
     coco = "//popili_dist:popili",
     # The licence @byo_licence acquires with the staged server (see MODULE.bazel), only under
-    # local_acquire licensing: this toolchain has no default mode of its own, so only the flag selects it.
+    # local_acquire or auto licensing: this toolchain has no default mode of its own, so only the flag selects it.
     local_acquire_licenses = select({
+        "@rules_coco//config/license_source:auto": "@byo_licence//:licenses",
         "@rules_coco//config/license_source:local_acquire": "@byo_licence//:licenses",
         "//conditions:default": None,
     }),

@@ -79,15 +79,17 @@ def _local_path_test_impl(ctx):
         asserts.equals(env, ctx.attr.licence, path, "--override-licenses")
     return analysistest.end(env)
 
-def _local_path_test(license_source):
+def _local_path_test(license_source, toolchain = "posix"):
     return analysistest.make(
         _local_path_test_impl,
         attrs = {"licence": attr.string(mandatory = True)},
         config_settings = _settings(license_source) | {
-            "//command_line_option:extra_toolchains": [str(Label("//test/cross_compile:fake_posix_toolchain"))],
+            "//command_line_option:extra_toolchains": [str(Label("//test/cross_compile:fake_%s_toolchain" % toolchain))],
             str(Label("@rules_coco//coco/private:local_licenses")): str(Label("//test/cross_compile:fake_user_licenses")),
         },
     )
 
 local_user_path_test = _local_path_test("local_user")
 local_acquire_path_test = _local_path_test("local_acquire")
+auto_token_path_test = _local_path_test("auto")
+auto_no_token_path_test = _local_path_test("auto", toolchain = "no_token")

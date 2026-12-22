@@ -82,7 +82,7 @@ def coco_repositories(
       c: Whether to include C runtime support (for `coco_c_library`).
       cc: Whether to include C++ runtime support (for `coco_cc_library`).
       license_source: Default licence mode for every toolchain: `"local_user"`,
-        `"local_acquire"`, `"token"`, `"action_environment"` or `"action_file"`; see
+        `"local_acquire"`, `"auto"`, `"token"`, `"action_environment"` or `"action_file"`; see
         [Licensing](../licensing.md#licence-modes). Empty means `"local_user"`. The
         `--@rules_coco//:license_source` flag overrides it.
       license_token: The licence token for `"token"` mode.

@@ -993,9 +993,12 @@ def _local_license_path(ctx, license_source):
     toolchain = _coco_toolchain(ctx)
     protocol_version = toolchain.license_protocol_version or license_protocol_version(toolchain.popili_version)
     name = "licenses_%d.lic" % protocol_version
-    if license_source == "local_user":
-        return ctx.attr._local_licenses[LicensePathsInfo].paths.get(name)
     licenses = toolchain.local_acquire_licenses
+
+    # Without a token, nothing is acquired and `paths` is empty.
+    use_acquired = license_source == "local_acquire" or (license_source == "auto" and licenses and licenses.paths)
+    if not use_acquired:
+        return ctx.attr._local_licenses[LicensePathsInfo].paths.get(name)
     if not licenses:
         fail(("%s uses local_acquire licensing, but its coco_toolchain %s sets no local_acquire_licenses. Point " +
               "it at a coco_license_repository, see \"Bring your own toolchain\" in rules_coco's " +
