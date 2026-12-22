@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `popili_rule` can now be used to write custom rules that run Popili. See
+  [Custom rules](docs/reference/README.md#custom-rules).
+
 ### Fixed
 
 - Fixed a bug that meant `@platforms//:incompatible` failed to load in `WORKSPACE` mode.

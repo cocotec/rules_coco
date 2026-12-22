@@ -190,6 +190,77 @@ Specify counterexample filtering options.
 Struct with decl and assertion fields for use in coco_counterexample_diagram
 
 
+<a id="popili_rule"></a>
+
+## popili_rule
+
+<pre>
+load("@rules_coco//coco:defs.bzl", "popili_rule")
+
+popili_rule(<a href="#popili_rule-implementation">implementation</a>, <a href="#popili_rule-attrs">attrs</a>, <a href="#popili_rule-package">package</a>, <a href="#popili_rule-test">test</a>, <a href="#popili_rule-executable">executable</a>, <a href="#popili_rule-doc">doc</a>, <a href="#popili_rule-provides">provides</a>)
+</pre>
+
+Creates a rule that runs Popili.
+
+Use this to run a Popili command that rules_coco has no rule for. For example, this defines a
+test that typechecks a package:
+
+```starlark
+load("@rules_coco//coco:defs.bzl", "popili_rule")
+
+def _typecheck_test_impl(ctx, popili):
+    return DefaultInfo(
+        executable = popili.script(["typecheck"]),
+        runfiles = ctx.runfiles(transitive_files = popili.runfiles),
+    )
+
+typecheck_test = popili_rule(
+    implementation = _typecheck_test_impl,
+    package = True,
+    test = True,
+)
+```
+
+Popili runs with the same licence and preferences as in the other rules. Targets can set
+`popili_version`, see [Pinning targets](../popili-versions.md#pinning-targets).
+
+The `popili` argument has these fields:
+
+- `version`: The version of Popili, such as `"1.5.1"` or `"local"`.
+- `executable`: The Popili binary. Use `run` or `script` to run it, as they add the licence and
+  preferences.
+- `package`: The `CocoPackageInfo` of the package. Requires `package = True`.
+
+Tests and executables also have:
+
+- `script(arguments)`: Creates a script that runs Popili with the given arguments.
+- `runfiles`: The files the script needs.
+
+Other rules have:
+
+- `run(arguments, outputs, inputs, mnemonic, progress_message, quiet_on_success)`: Adds an action
+  that runs Popili. Only `arguments` and `outputs` are required. The package's files are added to
+  `inputs` automatically. `quiet_on_success = True` hides Popili's output unless the action fails.
+
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="popili_rule-implementation"></a>implementation |  Function that takes `ctx` and `popili`, and returns the rule's providers.   |  none |
+| <a id="popili_rule-attrs"></a>attrs |  Attributes to add to the rule.   |  `{}` |
+| <a id="popili_rule-package"></a>package |  Whether to add a mandatory `package` attribute, for the `coco_package` to run Popili on.   |  `False` |
+| <a id="popili_rule-test"></a>test |  Whether this is a test rule.   |  `False` |
+| <a id="popili_rule-executable"></a>executable |  Whether targets can be run using `bazel run`.   |  `False` |
+| <a id="popili_rule-doc"></a>doc |  Documentation for the rule.   |  `""` |
+| <a id="popili_rule-provides"></a>provides |  Providers that the rule returns.   |  `[]` |
+
+**RETURNS**
+
+The new rule.
+
+
 <a id="coco_architecture_diagram"></a>
 
 ## coco_architecture_diagram
