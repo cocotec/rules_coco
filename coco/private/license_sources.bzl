@@ -26,6 +26,11 @@ LICENSE_SOURCES = [
     # Requires popili 1.5.2 or later.
     "action_file",
 
+    # local_acquire if a machine token is set in the repository environment, and local_user otherwise.
+    #
+    # This is not compatible with remote execution.
+    "auto",
+
     # A license will be acquired on the local machine when Bazel fetches repositories, using the machine token in
     # the repository environment: the absolute path in COCOTEC_AUTH_TOKEN_FILE, else the value of COCOTEC_AUTH_TOKEN.
     #
@@ -44,7 +49,7 @@ LICENSE_SOURCES = [
 
 # The modes that read a licence on this machine, so popili must run here: off remote executors,
 # and with this machine's own binary.
-LOCAL_LICENSE_SOURCES = ["local_acquire", "local_user"]
+LOCAL_LICENSE_SOURCES = ["auto", "local_acquire", "local_user"]
 
 # The mode that applies when neither --@rules_coco//:license_source nor the toolchain sets one.
 DEFAULT_LICENSE_SOURCE = "local_user"

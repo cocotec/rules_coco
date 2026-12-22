@@ -109,7 +109,7 @@ _HOST_LOAD = """load("@rules_coco//coco/private:host.bzl", "unless_host")
 # needs this machine's binary, whichever execution platform Bazel would otherwise pick first.
 LICENSE_REMOTE_CAPABLE = "license_remote_capable"
 
-# Matches when the licence mode that applies is `local_acquire`: the toolchains then point at the
+# Matches when the licence mode that applies is `local_acquire` or `auto`: the toolchains then point at the
 # licence acquired for their popili, which is only fetched, and so acquired, then.
 LICENSE_LOCAL_ACQUIRE = "license_local_acquire"
 
@@ -435,14 +435,14 @@ def _render_license_settings(license_source):
 
     That mode is the one the flag names, or when the flag is unset, the toolchains' default
     (`license_source`, else DEFAULT_LICENSE_SOURCE). `license_remote_capable` matches a mode that is
-    not a local one, `license_local_acquire` matches `local_acquire`.
+    not a local one, `license_local_acquire` matches `local_acquire` and `auto`.
     """
     default = license_source or DEFAULT_LICENSE_SOURCE
     return "".join([
         _render_any_mode(name, modes, default)
         for name, modes in [
             (LICENSE_REMOTE_CAPABLE, [mode for mode in LICENSE_SOURCES if mode not in LOCAL_LICENSE_SOURCES]),
-            (LICENSE_LOCAL_ACQUIRE, ["local_acquire"]),
+            (LICENSE_LOCAL_ACQUIRE, ["auto", "local_acquire"]),
         ]
     ])
 

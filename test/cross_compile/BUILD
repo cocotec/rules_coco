@@ -49,6 +49,12 @@ load(":script_flavour_test.bzl", "script_flavour_tests")
     ]
 ]
 
+# What a licence repository has if no token is set.
+license_paths(
+    name = "fake_missing_licenses",
+    error = "no token",
+)
+
 # Fake Coco toolchains around empty binaries: only the file names matter to the tests, and without
 # C/C++ runtimes nothing needs a C++ toolchain for the foreign target platform.
 [
@@ -60,7 +66,7 @@ load(":script_flavour_test.bzl", "script_flavour_tests")
         coco_toolchain(
             name = "fake_%s_toolchain_impl" % kind,
             coco = ":fake_%s_popili" % kind,
-            local_acquire_licenses = ":fake_acquired_licenses",
+            local_acquire_licenses = ":fake_%s_licenses" % licenses,
             popili_version = "1.5.0",
         ),
         toolchain(
@@ -69,9 +75,10 @@ load(":script_flavour_test.bzl", "script_flavour_tests")
             toolchain_type = "@rules_coco//coco:toolchain_type",
         ),
     )
-    for kind, ext in [
-        ("posix", ""),
-        ("windows", ".exe"),
+    for kind, ext, licenses in [
+        ("no_token", "", "missing"),
+        ("posix", "", "acquired"),
+        ("windows", ".exe", "acquired"),
     ]
 ]
 

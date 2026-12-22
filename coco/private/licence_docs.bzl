@@ -16,7 +16,7 @@
 
 # Completes "... licence mode for ...: ".
 LICENSE_SOURCE_DOC = (
-    "`\"local_user\"`, `\"local_acquire\"`, `\"token\"`, `\"action_environment\"` or `\"action_file\"`; see " +
+    "`\"local_user\"`, `\"local_acquire\"`, `\"auto\"`, `\"token\"`, `\"action_environment\"` or `\"action_file\"`; see " +
     "[Licensing](../licensing.md#licence-modes). Empty means `\"local_user\"`. The " +
     "`--@rules_coco//:license_source` flag overrides it."
 )
