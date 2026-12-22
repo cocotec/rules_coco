@@ -359,6 +359,11 @@ _coco_fetch_license_repository = repository_rule(
 def _repository_list_directory(ctx, directory):
     """Lists the entries of a directory via the repository context; empty if there is none."""
     path = ctx.path(directory)
+
+    # readdir only watches a directory that exists, and Popili may not have created it yet. Bazel
+    # does not allow watching a relative path, as it is inside this repository.
+    if _is_absolute(directory):
+        ctx.watch(path)
     if not path.exists or not path.is_dir:
         return []
     return [entry.basename for entry in path.readdir()]

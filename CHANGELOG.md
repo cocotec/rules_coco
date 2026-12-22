@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Fixed
 
 - Fixed a bug that meant `@platforms//:incompatible` failed to load in `WORKSPACE` mode.
+- Fixed a bug that meant Bazel had to be restarted after signing in to Popili for the first time.
 
 ## [0.4.0] - 2026-11-19
 
