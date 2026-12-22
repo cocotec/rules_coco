@@ -12,6 +12,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - `popili_rule` can now be used to write custom rules that run Popili. See
   [Custom rules](docs/reference/README.md#custom-rules).
 
+### Changed
+
+- Under the `local_user` and `local_acquire` licence modes, Popili's actions and tests now always run on the host, even
+  with remote execution enabled. See [Licence modes](docs/licensing.md#licence-modes).
+
 ### Fixed
 
 - Fixed a bug that meant `@platforms//:incompatible` failed to load in `WORKSPACE` mode.
