@@ -35,6 +35,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Fixed a bug that meant `@platforms//:incompatible` failed to load in `WORKSPACE` mode.
 - Fixed a bug that meant Bazel had to be restarted after signing in to Popili for the first time.
 - Fixed a bug that meant `coco_verify_test` on Windows did not write its JUnit results to the file Bazel reads.
+- Fixed a bug that meant `local_acquire` ignored `COCOTEC_AUTH_TOKEN_FILE`. It now takes precedence over
+  `COCOTEC_AUTH_TOKEN`. See [Licence modes](docs/licensing.md#licence-modes).
 
 ## [0.4.0] - 2026-11-19
 

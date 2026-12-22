@@ -22,7 +22,7 @@ and the [network access](https://cocotec.io/popili/doc/1.6/tools/connectivity.ht
 | Mode                   | Credentials                                                                                                      | Remote execution |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------- |
 | `local_user` (default) | the licence already activated on the machine running Bazel                                                       | no               |
-| `local_acquire`        | a token in `COCOTEC_AUTH_TOKEN` on the machine running Bazel, passed with `--repo_env=COCOTEC_AUTH_TOKEN`        | no               |
+| `local_acquire`        | `COCOTEC_AUTH_TOKEN_FILE` or `COCOTEC_AUTH_TOKEN` on the machine running Bazel, passed with `--repo_env`         | no               |
 | `action_environment`   | whatever Popili finds in each action's environment, such as an injected `COCOTEC_AUTH_TOKEN`                     | yes              |
 | `action_file`          | a token file at [`--@rules_coco//:auth_token_path`](flags.md#auth_token_path) on every machine that runs actions | yes              |
 | `token`                | a token passed with [`--@rules_coco//:license_token`](flags.md#license_token), for workload identity federation  | yes              |
@@ -32,7 +32,7 @@ and the [network access](https://cocotec.io/popili/doc/1.6/tools/connectivity.ht
 `rules_coco` supports several different licence modes:
 
 - `action_environment`: rules_coco passes no credentials. Popili finds them in the action's environment, for example
-  where a remote execution service injects `COCOTEC_AUTH_TOKEN` into actions as a secret.
+  where a remote execution service injects `COCOTEC_AUTH_TOKEN` or `COCOTEC_AUTH_TOKEN_FILE` into actions as a secret.
 
   This is the recommended mode when using remote execution, as it will not interfere with bazel's cache, and also keeps
   the licence token most secure.
@@ -42,14 +42,16 @@ and the [network access](https://cocotec.io/popili/doc/1.6/tools/connectivity.ht
   [`--@rules_coco//:auth_token_path`](flags.md#auth_token_path) or with `auth_token_path` on `coco.toolchain` or
   `coco_repositories`. Popili will be invoked with
   [`--machine-auth-token`](https://cocotec.io/popili/doc/stable/tools/cli.html#cmdoption-coco-machine-auth-token)
-  pointing to this file.
+  pointing to this file. Make sure the path is readable in Bazel's sandbox: on Linux, the sandbox's `/tmp` can differ
+  from the host's.
 
   This mode is suitable for remote execution environments where auth token files are pre-mounted or made available
   through other mechanisms. **Requires Popili 1.5.2 or later.** rules_coco does not check either requirement: without an
   `auth_token_path`, Popili runs with no token and fails to find a licence.
 
-- `local_acquire`: rules_coco acquires a licence on the local machine using `COCOTEC_AUTH_TOKEN` when Bazel fetches
-  repositories, and all actions then share it. Bazel reads the token from your shell, so export it and pass
+- `local_acquire`: rules_coco acquires a licence on the local machine using a machine token when Bazel fetches
+  repositories, and all actions then share it. Set `COCOTEC_AUTH_TOKEN_FILE` to the absolute path of a file containing
+  the token, or `COCOTEC_AUTH_TOKEN` to the token itself, and pass the variable using `--repo_env`, for example
   `--repo_env=COCOTEC_AUTH_TOKEN`. Not compatible with remote execution.
 
   This mode is intended for CI jobs that take less than 2 hours, as the licence expires after that. Use `action_file`
