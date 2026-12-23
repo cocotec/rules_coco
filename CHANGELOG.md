@@ -30,6 +30,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   [Bring your own toolchain](docs/toolchains.md#bring-your-own-toolchain).
 - **Breaking:** `@rules_coco//coco:cc_runtime`, `cc_test_runtime` and `c_runtime` are now flags, defaulting to the
   runtime of the build's version, and `coco_toolchain` no longer has `cc_runtime`, `cc_test_runtime` and `c_runtime`.
+- Linking C code of incompatible Popili versions, such as 1.5 and 1.6, into one program now fails. See
+  [Popili versions](docs/popili-versions.md#pinning-targets).
 
 ### Deprecated
 

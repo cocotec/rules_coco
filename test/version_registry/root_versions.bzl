@@ -25,8 +25,9 @@ load("@rules_coco//coco/private:toolchain_hub.bzl", "resolve_versions")  # build
 # the default.
 OLDER_VERSION = "1.5.7"
 
-# As written in MODULE.bazel and WORKSPACE: the default first.
-ROOT_POPILI_VERSIONS = ["stable", "testing", OLDER_VERSION]
+# As written in MODULE.bazel and WORKSPACE: the default first. 1.5.8 is for test/c_mixed_versions,
+# which needs two versions with compatible C runtimes whatever the aliases name.
+ROOT_POPILI_VERSIONS = ["stable", "testing", OLDER_VERSION, "1.5.8"]
 
 # What the registry holds: the aliases resolved and duplicates dropped, in first-seen order.
 ROOT_REGISTERED_VERSIONS, _ = resolve_versions(ROOT_POPILI_VERSIONS)

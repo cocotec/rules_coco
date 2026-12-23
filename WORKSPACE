@@ -75,6 +75,7 @@ coco_repositories(
         "stable",
         "testing",
         "1.5.7",
+        "1.5.8",
     ],
 )
 
