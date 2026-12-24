@@ -10,7 +10,7 @@ permissions:
 jobs:
   release:
     if: ${{ !github.event.created }}
-    runs-on: ubuntu-latest
+    runs-on: linux-public
     steps:
       - name: Start the release
         run: gh workflow run release.yaml --repo "$GITHUB_REPOSITORY" --ref main -f branch="$GITHUB_REF_NAME"
