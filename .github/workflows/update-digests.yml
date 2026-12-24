@@ -33,6 +33,8 @@ jobs:
 
       - name: Set up Cloud SDK
         uses: google-github-actions/setup-gcloud@v3
+        with:
+          skip_install: true
 
       - name: Generate GitHub App Token
         id: generate_token
