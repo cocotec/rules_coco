@@ -70,7 +70,7 @@ jobs:
           PREVIOUS: ${{ steps.check.outputs.previous }}
   release:
     needs: validation
-    runs-on: ubuntu-latest
+    runs-on: linux-public
     environment: release
     permissions:
       contents: write
