@@ -14,6 +14,7 @@
 
 load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
 load("@bazel_skylib//rules:common_settings.bzl", "string_list_setting")
+load("@rules_cc//cc:defs.bzl", "cc_library")
 load(":cc_runtime.bzl", "coco_missing_runtime")
 load(":tests.bzl", "coco_test_suite")
 
@@ -276,3 +277,13 @@ bzl_library(
         "cc_test_runtime",
     ]
 ]
+
+# Every C runtime links this, through coco_c_runtime_marker.
+cc_library(
+    name = "c_runtime_marker",
+    srcs = ["c_runtime_marker.c"],
+    # For shared libraries that each contain a runtime.
+    tags = ["LINKABLE_MORE_THAN_ONCE"],
+    visibility = ["//visibility:public"],
+    alwayslink = True,
+)

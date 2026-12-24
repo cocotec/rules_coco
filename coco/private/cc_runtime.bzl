@@ -18,6 +18,7 @@ load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load("@rules_cc//cc/common:cc_shared_library_info.bzl", "CcSharedLibraryInfo")
 load("//coco/private:coco.bzl", "COCO_TOOLCHAIN_TYPE", "TOOLCHAIN_ATTRIBUTES", "coco_toolchain_or_fail", "popili_version_pin", "popili_version_unpin")
+load(":version_resolution.bzl", "VERSION_FLAG")
 
 def _coco_missing_runtime_impl(ctx):
     # Fails with rules_coco's diagnostics when no toolchain serves the version.
@@ -57,6 +58,36 @@ coco_cc_runtime_extra_deps = rule(
     A runtime pinned with `popili_version` is built in the pin's configuration, but popili does not
     affect its extra deps: built there too, they would be built once per pinned version, and a
     binary that also links them would get two copies.
+    """,
+)
+
+_PINNED_FROM_SETTING = str(Label("//coco/private:pinned_from"))
+
+def _per_runtime_version_impl(_settings, attr):
+    return {VERSION_FLAG: attr.runtime_version, _PINNED_FROM_SETTING: []}
+
+# Popili does not affect the marker, so the version flag can hold the runtime's version instead.
+_per_runtime_version = transition(
+    implementation = _per_runtime_version_impl,
+    inputs = [],
+    outputs = [VERSION_FLAG, _PINNED_FROM_SETTING],
+)
+
+coco_c_runtime_marker = rule(
+    implementation = _coco_cc_runtime_extra_deps_impl,
+    provides = [CcInfo],
+    attrs = {
+        "deps": attr.label_list(
+            default = [Label("//coco/private:c_runtime_marker")],
+            providers = [CcInfo],
+            cfg = _per_runtime_version,
+        ),
+        "runtime_version": attr.string(mandatory = True),
+    },
+    doc = """Internal: makes linking incompatible C runtimes into one program fail.
+
+    The marker is built once per runtime version, always defining the same symbol. So a program
+    with two versions defines it twice.
     """,
 )
 

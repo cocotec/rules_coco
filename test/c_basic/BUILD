@@ -5,6 +5,7 @@ coco_package(
     name = "c_basic_test",
     srcs = glob(["src/**/*.coco"]),
     package = "Coco.toml",
+    visibility = ["//test/c_mixed_versions:__pkg__"],
 )
 
 coco_generate(

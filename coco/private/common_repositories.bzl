@@ -72,16 +72,28 @@ _GMOCK_ATTR = attr.string(
     default = "",
 )
 
-_C_RUNTIME_BUILD = """
+_C_RUNTIME_BUILD_TEMPLATE = """
 load("@rules_cc//cc:defs.bzl", "cc_library")
+load("@rules_coco//coco/private:cc_runtime.bzl", "coco_c_runtime_marker")
 
 cc_library(
     name = "runtime",
     hdrs = glob(["coco_c/*.h"]),
     srcs = glob(["coco_c/src/*.c"], allow_empty = True) + glob(["coco_c/*.c"], allow_empty = True),
+    deps = [":marker"],
     visibility = ["//visibility:public"],
 )
+
+coco_c_runtime_marker(
+    name = "marker",
+    runtime_version = {version},
+)
 """
+
+def _c_runtime_build(ctx):
+    # Popili changes this version when the runtime becomes incompatible.
+    version = ctx.read("coco_c/runtime.h").partition("COCOC_RUNTIME_VERSION = ")[2].partition(",")[0]
+    return _C_RUNTIME_BUILD_TEMPLATE.format(version = json.encode(version))
 
 def download_prefix(version):
     """Returns the download path prefix for a given version.
@@ -197,7 +209,7 @@ def _coco_c_runtime_repository_impl(ctx):
 
     ctx.file("WORKSPACE", """workspace(name = "{}")""".format(ctx.name))
 
-    ctx.file("BUILD.bazel", _C_RUNTIME_BUILD)
+    ctx.file("BUILD.bazel", _c_runtime_build(ctx))
 
 _coco_c_runtime_repository = repository_rule(
     implementation = _coco_c_runtime_repository_impl,
@@ -259,7 +271,7 @@ def _coco_c_local_runtime_repository_impl(ctx):
     ctx.symlink(runtime_dir, "coco_c")
 
     ctx.file("WORKSPACE", """workspace(name = "{}")""".format(ctx.name))
-    ctx.file("BUILD.bazel", _C_RUNTIME_BUILD)
+    ctx.file("BUILD.bazel", _c_runtime_build(ctx))
 
 _coco_c_local_runtime_repository = repository_rule(
     implementation = _coco_c_local_runtime_repository_impl,
