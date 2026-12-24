@@ -67,7 +67,10 @@ no_execution_platform_test = analysistest.make(
         _VERSION_FLAG: "",
         _FORCE_FLAG: False,
         "//command_line_option:extra_execution_platforms": [_RISCV64],
+        # The runtime libraries link needs a C++ toolchain for the (riscv64) target.
+        "//command_line_option:extra_toolchains": [_RISCV64_CC_TOOLCHAIN],
         "//command_line_option:host_platform": _RISCV64,
+        "//command_line_option:platforms": [_RISCV64],
     },
     expect_failure = True,
 )
@@ -83,6 +86,28 @@ test_platform_mismatch_test = analysistest.make(
         "//command_line_option:platforms": [_RISCV64],
     },
     expect_failure = True,
+)
+
+_BYO_TOOLCHAIN = {
+    _FORCE_FLAG: False,
+    # The toolchain names no licence, which local_acquire would fail on first.
+    str(Label("//:license_source")): "action_environment",
+    "//command_line_option:extra_toolchains": [str(Label(":byo_toolchain"))],
+}
+
+byo_version_test = analysistest.make(
+    _expect_message_impl,
+    attrs = _ATTRS,
+    config_settings = _BYO_TOOLCHAIN | {_VERSION_FLAG: ""},
+    expect_failure = True,
+)
+
+def _analyses_impl(ctx):
+    return analysistest.end(analysistest.begin(ctx))
+
+byo_version_set_test = analysistest.make(
+    _analyses_impl,
+    config_settings = _BYO_TOOLCHAIN | {_VERSION_FLAG: "1.5.7"},
 )
 
 def popili_diagnostics_tests(name, registered_versions, targets, test_targets = []):

@@ -14,6 +14,7 @@
 
 load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
 load("@bazel_skylib//rules:common_settings.bzl", "string_list_setting")
+load(":cc_runtime.bzl", "coco_missing_runtime")
 load(":tests.bzl", "coco_test_suite")
 
 package(default_visibility = ["//coco:__pkg__"])
@@ -197,6 +198,16 @@ bzl_library(
 )
 
 bzl_library(
+    name = "cc_runtime_bzl",
+    srcs = ["cc_runtime.bzl"],
+    deps = [
+        ":coco_bzl",
+        "@rules_cc//cc:defs_bzl",
+        "@rules_cc//cc/common:cc_shared_library_info_bzl",
+    ],
+)
+
+bzl_library(
     name = "cc_library_bzl",
     srcs = ["cc_library.bzl"],
     deps = [
@@ -251,3 +262,17 @@ bzl_library(
         ":version_resolution_bzl",
     ],
 )
+
+[
+    coco_missing_runtime(
+        name = "missing_" + runtime,
+        runtime = runtime,
+        tags = ["manual"],
+        visibility = ["//visibility:public"],
+    )
+    for runtime in [
+        "c_runtime",
+        "cc_runtime",
+        "cc_test_runtime",
+    ]
+]

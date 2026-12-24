@@ -1,0 +1,39 @@
+load("@rules_coco//coco:c.bzl", "coco_c_library")
+load("@rules_coco//coco:defs.bzl", "coco_generate", "coco_package")
+
+package(default_visibility = ["//test/shared_library:__subpackages__"])
+
+coco_package(
+    name = "pkg",
+    srcs = glob(["src/*.coco"]),
+    package = "Coco.toml",
+)
+
+coco_generate(
+    name = "c",
+    language = "c",
+    package = ":pkg",
+)
+
+coco_c_library(
+    name = "lib",
+    srcs = ["probe.c"],
+    hdrs = ["probe.h"],
+    generated_package = ":c",
+)
+
+# At a version other than the default, with the generator it builds from.
+coco_generate(
+    name = "c_1_5_7",
+    language = "c",
+    package = ":pkg",
+    popili_version = "1.5.7",
+)
+
+coco_c_library(
+    name = "lib_1_5_7",
+    srcs = ["probe.c"],
+    hdrs = ["probe.h"],
+    generated_package = ":c_1_5_7",
+    popili_version = "1.5.7",
+)

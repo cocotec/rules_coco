@@ -47,7 +47,7 @@ _CC_TEST_RUNTIME_BUILD_TEMPLATE = """
 cc_library(
     name = "test_runtime",
     hdrs = glob(["coco/gmock_helpers.h"], allow_empty = True),
-    deps = [":runtime", ":gmock"],
+    deps = ["@rules_coco//coco:cc_runtime", ":gmock"],
     visibility = ["//visibility:public"],
 )
 
