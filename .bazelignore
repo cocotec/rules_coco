@@ -1,2 +1,5 @@
 # Ignore the e2e directory as each subdirectory is a separate Bazel module
 e2e/
+
+# A separate module, as it needs rules_rs
+rules_coco_bin/

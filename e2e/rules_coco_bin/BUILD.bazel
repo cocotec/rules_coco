@@ -1,0 +1,21 @@
+load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load(":rules_coco_bin_stdout.bzl", "rules_coco_bin_stdout")
+
+rules_coco_bin_stdout(name = "stdout")
+
+write_file(
+    name = "expected",
+    out = "expected.txt",
+    content = [
+        "Hello, world!",
+        "",
+    ],
+    newline = "unix",
+)
+
+diff_test(
+    name = "hello_world_test",
+    file1 = ":expected",
+    file2 = ":stdout",
+)

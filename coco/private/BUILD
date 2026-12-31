@@ -97,7 +97,17 @@ bzl_library(
     deps = [
         ":bazel_tools_bzl_lib",
         ":cc_runtime_deps_bzl",
+        ":rules_coco_bin_bzl",
         ":toolchain_hub_bzl",
+    ],
+)
+
+bzl_library(
+    name = "rules_coco_bin_bzl",
+    srcs = ["rules_coco_bin.bzl"],
+    deps = [
+        ":platforms_bzl",
+        "//:version_bzl",
     ],
 )
 
@@ -255,6 +265,7 @@ bzl_library(
         ":license_versions_bzl",
         ":platforms_bzl",
         ":repositories_bzl",
+        ":rules_coco_bin_bzl",
         ":source_roots_bzl",
         ":toolchain_hub_bzl",
         ":toolchain_repositories_bzl",

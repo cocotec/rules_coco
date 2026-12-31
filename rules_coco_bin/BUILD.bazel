@@ -1,0 +1,44 @@
+# Copyright 2026 Cocotec Limited
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+load("@crates//rules_coco_bin:data.bzl", "aliases", "all_crate_deps")
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
+
+rust_binary(
+    name = "rules_coco_bin",
+    srcs = ["src/main.rs"],
+    aliases = aliases(),
+    deps = all_crate_deps(normal = True),
+)
+
+# The unit tests in src/.
+rust_test(
+    name = "unit_test",
+    crate = ":rules_coco_bin",
+    deps = all_crate_deps(normal_dev = True),
+)
+
+rust_test(
+    name = "integration_test",
+    srcs = glob(["tests/**/*.rs"]),
+    aliases = aliases(),
+    crate_root = "tests/main.rs",
+    data = [":rules_coco_bin"],
+    env = {"RULES_COCO_BIN": "$(rootpath :rules_coco_bin)"},
+    deps = all_crate_deps(
+        normal = True,
+        normal_dev = True,
+    ),
+)

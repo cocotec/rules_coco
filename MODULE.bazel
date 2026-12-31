@@ -49,6 +49,35 @@ use_repo(
 # Register all toolchains - inherited by consumers automatically
 register_toolchains("@coco_toolchains//:all")
 
+# rules_coco's companion binary, for each of COCO_TOOLCHAIN_PLATFORMS in coco/private/platforms.bzl.
+rules_coco_bin_repository = use_repo_rule("//coco/private:rules_coco_bin.bzl", "rules_coco_bin_repository")
+
+rules_coco_bin_repository(
+    name = "rules_coco_bin_osx_aarch64",
+    arch = "aarch64",
+    os = "osx",
+)
+
+rules_coco_bin_repository(
+    name = "rules_coco_bin_linux_aarch64",
+    arch = "aarch64",
+    os = "linux",
+)
+
+rules_coco_bin_repository(
+    name = "rules_coco_bin_linux_x86_64",
+    arch = "x86_64",
+    os = "linux",
+)
+
+rules_coco_bin_repository(
+    name = "rules_coco_bin_windows_x86_64",
+    arch = "x86_64",
+    os = "windows",
+)
+
+register_toolchains("//coco/private/rules_coco_bin_toolchains:all")
+
 # The toolchains rules_coco's own tests run with: the default (stable), "testing" for
 # test/hide_implementation, and older releases for tests that need versions other than the
 # default (see test/version_registry/root_versions.bzl, kept in step with this list). A dev

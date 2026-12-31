@@ -1,0 +1,16 @@
+# For windows we need proper runfiles
+startup --windows_enable_symlinks
+common --enable_runfiles=true
+
+# Enable platform-specific config (build:windows, build:linux, build:macos)
+common --enable_platform_specific_config
+
+common --enable_bzlmod=true
+common:bzlmod --enable_bzlmod=true
+common:workspace --enable_bzlmod=false
+common:workspace --enable_workspace=true
+
+build:windows --repo_env=BAZEL_SH
+
+# RULES_COCO_BIN, when stage.py built the binary.
+try-import %workspace%/staged/rules_coco_bin.bazelrc

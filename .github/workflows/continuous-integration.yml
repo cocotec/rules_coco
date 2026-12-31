@@ -50,9 +50,38 @@ jobs:
             fi
           done
         shell: bash
-  test:
+  # Builds rules_coco_bin on every platform popili runs on.
+  rules-coco-bin:
     runs-on: ${{ matrix.os }}
     needs: [pre-commit]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-26.04-arm, macos-latest, windows-latest]
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: rules_coco_bin
+    steps:
+      - uses: actions/checkout@v7
+      - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
+        with:
+          # No repository-cache: the Rust and LLVM toolchains take about 1 GB for each platform.
+          disk-cache: rules_coco_bin
+      - name: Test
+        run: bazel test --color=yes --test_output=errors //...
+      - name: Build
+        run: bazel build --color=yes //:rules_coco_bin
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rules_coco_bin-${{ runner.os }}-${{ runner.arch }}
+          path: rules_coco_bin/bazel-bin/rules_coco_bin${{ runner.os == 'Windows' && '.exe' || '' }}
+          if-no-files-found: error
+  test:
+    runs-on: ${{ matrix.os }}
+    needs: [pre-commit, rules-coco-bin]
     strategy:
       fail-fast: false
       matrix:
@@ -183,6 +212,16 @@ jobs:
       - uses: ./.github/actions/cocotec-auth-token
         with:
           connection-id: 6143ef52-0286-4d9e-9176-92ab2020bbd3
+      - uses: actions/download-artifact@v8
+        with:
+          name: rules_coco_bin-${{ runner.os }}-${{ runner.arch }}
+          path: ${{ runner.temp }}/rules_coco_bin
+      - name: Use the rules_coco_bin built from source
+        run: |
+          binary="${RUNNER_TEMP//\\//}/rules_coco_bin/rules_coco_bin${{ runner.os == 'Windows' && '.exe' || '' }}"
+          chmod +x "$binary"
+          echo "RULES_COCO_BIN=$binary" >> "$GITHUB_ENV"
+        shell: bash
       - name: Create auth token file for action_file mode
         if: matrix.auth_token_path != ''
         run: echo "$COCOTEC_AUTH_TOKEN" > ${{ matrix.auth_token_path }}
@@ -199,6 +238,7 @@ jobs:
           bazel test --config=ci --config=${{ matrix.build_system }} \
             --repo_env=COCOTEC_AUTH_TOKEN \
             --repo_env=COCOTEC_AUTH_TOKEN_FILE \
+            --repo_env=RULES_COCO_BIN \
             --color=yes \
             --keep_going \
             --test_output=errors \
@@ -241,6 +281,7 @@ jobs:
               --config=${{ matrix.build_system }} \
               --repo_env=COCOTEC_AUTH_TOKEN \
               --repo_env=COCOTEC_AUTH_TOKEN_FILE \
+              --repo_env=RULES_COCO_BIN \
               --color=yes \
               --keep_going \
               --test_output=errors \
@@ -257,6 +298,7 @@ jobs:
                 --config=${{ matrix.build_system }} \
                 --repo_env=COCOTEC_AUTH_TOKEN \
                 --repo_env=COCOTEC_AUTH_TOKEN_FILE \
+                --repo_env=RULES_COCO_BIN \
                 --color=yes \
                 --test_output=errors \
                 --@rules_coco//:license_source=${{ matrix.license_source }} \
@@ -273,7 +315,7 @@ jobs:
   # This allows us to have a branch protection rule for tests and deploys with matrix
   build:
     runs-on: ubuntu-latest
-    needs: [pre-commit, docs, test]
+    needs: [pre-commit, docs, rules-coco-bin, test]
     if: always()
     steps:
       # `cancelled` and `skipped` must be forbidden too,

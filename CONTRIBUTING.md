@@ -32,7 +32,15 @@ Most checks run real Popili, so they need a Coco licence. Locally, the licence a
 
    `--config=ci` leaves out the `docs` package, so Stardoc's dependencies are not built.
 
-4. End-to-end tests: each directory under [`e2e/`](e2e) is a separate Bazel module that uses rules_coco the way a
+4. The companion binary in [`rules_coco_bin/`](rules_coco_bin), no licence needed. It is a separate Bazel module,
+   because building it for Windows and musl takes `rules_rs`, which needs a newer Bazel than rules_coco supports. The
+   `e2e/rules_coco_bin` test builds it from source, or uses the binary `RULES_COCO_BIN` names, as CI does.
+
+   ```bash
+   (cd rules_coco_bin && bazel test //...)
+   ```
+
+5. End-to-end tests: each directory under [`e2e/`](e2e) is a separate Bazel module that uses rules_coco the way a
    consumer would. Some need `python3 e2e/<dir>/stage.py` first.
 
    ```bash
