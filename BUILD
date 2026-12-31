@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
 load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "string_flag")
 load("@rules_coco//coco:defs.bzl", "LICENSE_SOURCES")
 
@@ -65,3 +66,9 @@ exports_files([
     "version.bzl",
     "MODULE.bazel",
 ])
+
+bzl_library(
+    name = "version_bzl",
+    srcs = ["version.bzl"],
+    visibility = ["//coco/private:__pkg__"],
+)

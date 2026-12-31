@@ -23,6 +23,7 @@ the hub's toolchains via `native.register_toolchains`.
 
 load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 load(":cc_runtime_deps.bzl", "normalize_cc_runtime_extra_deps")
+load(":rules_coco_bin.bzl", "rules_coco_bin_repositories")
 load(
     ":toolchain_hub.bzl",
     "DEFAULT_HUB_NAME",
@@ -178,6 +179,8 @@ def coco_repositories(
     )
 
     native.register_toolchains("@%s//:all" % DEFAULT_HUB_NAME)
+
+    rules_coco_bin_repositories()
 
 # buildifier: disable=unnamed-macro
 def coco_local_repositories(

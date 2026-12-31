@@ -1,0 +1,17 @@
+# E2E for rules_coco's companion binary: a consumer's action runs it through the toolchain that
+# rules_coco registers. stage.py builds it from source, unless RULES_COCO_BIN names one already.
+
+module(
+    name = "rules_coco_bin_test",
+    version = "0.0.0",
+)
+
+# Override rules_coco to use the local development version.
+bazel_dep(name = "rules_coco", version = "")
+local_path_override(
+    module_name = "rules_coco",
+    path = "../..",
+)
+
+# Required dependencies
+bazel_dep(name = "bazel_skylib", version = "1.9.2")

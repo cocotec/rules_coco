@@ -1,0 +1,12 @@
+workspace(name = "rules_coco_bin_test")
+
+load("@bazel_tools//tools/build_defs/repo:local.bzl", "local_repository")
+
+local_repository(
+    name = "rules_coco",
+    path = "../..",
+)
+
+load("@rules_coco//coco:repositories.bzl", "coco_repositories")
+
+coco_repositories()

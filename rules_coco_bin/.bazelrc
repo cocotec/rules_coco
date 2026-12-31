@@ -1,0 +1,14 @@
+# For windows we need proper runfiles
+startup --windows_enable_symlinks
+common --enable_runfiles=true
+
+common --enable_platform_specific_config
+
+build --compilation_mode=opt
+
+# Statically linked, so that the binary runs on any distribution.
+build:linux --platforms=//platforms:linux_musl
+
+# Proc macros run inside rustc, which is an MSVC program, so what runs during the build is built for MSVC.
+build:windows --platforms=@rules_rs//rs/platforms:x86_64-pc-windows-gnullvm
+build:windows --host_platform=@rules_rs//rs/platforms:x86_64-pc-windows-msvc

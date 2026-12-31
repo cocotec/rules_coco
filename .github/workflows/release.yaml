@@ -90,7 +90,7 @@ jobs:
           persist-credentials: false
       - name: Create the rules archive
         run: |
-          tar -czf "$ARCHIVE" -C "$GITHUB_WORKSPACE/target" --exclude=".git" --exclude=".github" .
+          tar -czf "$ARCHIVE" -C "$GITHUB_WORKSPACE/target" --exclude=".git" --exclude=".github" --exclude="./rules_coco_bin" .
           sha256_base64="$(shasum --algorithm 256 "$ARCHIVE" | awk '{ print $1 }' | xxd -r -p | base64)"
           echo "ARCHIVE_SHA256_BASE64=${sha256_base64}" >> "$GITHUB_ENV"
       # Upload the artifact in case creating a release fails so all artifacts can then be manually recovered.

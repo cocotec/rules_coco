@@ -1,0 +1,53 @@
+# Copyright 2026 Cocotec Limited
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+load("@platforms//host:constraints.bzl", "HOST_CONSTRAINTS")
+
+# rules_rs's own musl platforms each name a CPU, which .bazelrc cannot select on. This one has the host's.
+platform(
+    name = "linux_musl",
+    constraint_values = [
+        "@llvm//constraints/libc:musl",
+        "@llvm//constraints/pie:off",
+        "@rules_rs//rs/platforms/constraints:musl",
+    ],
+    parents = ["@platforms//host"],
+)
+
+# The installed Visual Studio, for MSVC only. The llvm module's toolchain for MSVC would download
+# Microsoft's files instead, which requires accepting their licence.
+toolchain(
+    name = "visual_studio_cc_toolchain",
+    exec_compatible_with = [
+        "@platforms//cpu:x86_64",
+        "@platforms//os:windows",
+    ],
+    target_compatible_with = [
+        "@llvm//constraints/windows/abi:msvc",
+        "@platforms//cpu:x86_64",
+        "@platforms//os:windows",
+    ],
+    toolchain = "@local_config_cc//:cc-compiler-x64_windows",
+    toolchain_type = "@bazel_tools//tools/cpp:toolchain_type",
+)
+
+# Runs tests on the host. By default, Bazel only runs a test on a platform with every constraint of the
+# one it is built for, and the host does not declare musl, though static binaries run on it.
+toolchain(
+    name = "host_test_toolchain",
+    exec_compatible_with = HOST_CONSTRAINTS,
+    target_compatible_with = HOST_CONSTRAINTS,
+    toolchain = "@bazel_tools//tools/test:empty_toolchain",
+    toolchain_type = "@bazel_tools//tools/test:default_test_toolchain_type",
+)
