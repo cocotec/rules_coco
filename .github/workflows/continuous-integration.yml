@@ -34,6 +34,8 @@ jobs:
       - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
         with:
           repository-cache: true
+          # Pull requests only restore main's cache: copies of their own would push it out.
+          cache-save: ${{ github.ref == 'refs/heads/main' }}
       - name: Generate documentation
         run: bazel build //docs:docs
         env:
@@ -180,6 +182,7 @@ jobs:
       - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
         with:
           repository-cache: true
+          cache-save: ${{ github.ref == 'refs/heads/main' }}
       - uses: ./.github/actions/cocotec-auth-token
         with:
           connection-id: 6143ef52-0286-4d9e-9176-92ab2020bbd3
